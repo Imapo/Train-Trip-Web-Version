@@ -27,9 +27,12 @@ body{display:flex;flex-direction:column;height:100dvh}
   background:linear-gradient(180deg,rgba(6,10,17,.82),rgba(6,10,17,0));transition:background .4s}
 #biomeChip{margin-left:2px;font-size:11px;letter-spacing:.08em;color:var(--muted);
   background:rgba(12,19,30,.62);border:1px solid rgba(79,214,232,.20);border-radius:20px;padding:4px 11px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw;transition:opacity .4s}
-#reliefChip{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber-hi);
-  background:rgba(240,168,60,.10);border:1px solid rgba(240,168,60,.30);border-radius:20px;padding:4px 10px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:30vw;transition:opacity .4s}
+#clockChip{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;letter-spacing:.08em;
+  color:var(--amber-hi);background:rgba(240,168,60,.12);border:1px solid rgba(240,168,60,.34);
+  border-radius:20px;padding:3px 11px;text-shadow:0 0 12px rgba(240,168,60,.4);transition:opacity .4s}
+#reliefChip,#wxChip{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--rain);
+  background:rgba(79,214,232,.10);border:1px solid rgba(79,214,232,.28);border-radius:20px;padding:4px 10px;
   white-space:nowrap;transition:opacity .4s}
 #hud .sp{flex:1}
 .hbtn{pointer-events:auto;display:inline-flex;align-items:center;gap:7px;cursor:pointer;
@@ -70,7 +73,7 @@ body.chrome-hidden #restore{opacity:.26;pointer-events:auto;transform:translateX
 body.chrome-hidden #restore:hover{opacity:1;border-color:var(--amber);background:rgba(24,34,51,.92);
   transform:translateX(-50%) translateY(-3px)}
 body.chrome-hidden #hud{background:linear-gradient(180deg,rgba(6,10,17,.3),rgba(6,10,17,0))}
-body.chrome-hidden #biomeChip,body.chrome-hidden #reliefChip{opacity:0}
+body.chrome-hidden #biomeChip,body.chrome-hidden #reliefChip,body.chrome-hidden #wxChip,body.chrome-hidden #clockChip{opacity:0}
 body.chrome-hidden .hbtn{opacity:.3}
 body.chrome-hidden .hbtn:hover{opacity:1}
 body.chrome-hidden #hint{opacity:0}
@@ -151,6 +154,14 @@ select{appearance:none;-webkit-appearance:none;background:linear-gradient(180deg
 select:hover{border-color:rgba(240,168,60,.55)}
 select:focus{outline:none;border-color:var(--amber);box-shadow:0 0 0 2px rgba(240,168,60,.18)}
 option{background:#141d2b;color:#ece6da}
+.clockrow{display:flex;gap:8px;align-items:center;width:150px}
+.tsel{width:71px;padding:6px 20px 6px 9px;background-position:right 6px center;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--amber-hi)}
+.wxnow{font-size:10px;letter-spacing:.08em;color:var(--rain);background:rgba(79,214,232,.08);
+  border:1px solid rgba(79,214,232,.24);border-radius:8px;padding:5px 9px;width:150px;text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbtns{display:grid;grid-template-columns:1fr 1fr;gap:5px;width:150px}
+.tbtns .pbtn{padding:5px 6px;font-size:10px;justify-content:center}
 
 .sw{display:flex;align-items:center;justify-content:space-between;gap:10px;width:150px;cursor:pointer;
   font-size:10px;letter-spacing:.04em;color:var(--muted);user-select:none;background:none;border:0;padding:0;
@@ -224,12 +235,13 @@ option{background:#141d2b;color:#ece6da}
   :root{--panel-h:204px}
   .mod{padding:2px 11px 0}
   #hint{display:none}
-  #reliefChip{display:none}
+  #reliefChip,#wxChip{display:none}
 }
 @media (max-width:520px){
   .hbtn span.txt{display:none}
   .hbtn{padding:8px 10px}
-  #biomeChip{max-width:44vw;font-size:10px}
+  #biomeChip{max-width:32vw;font-size:10px}
+  #clockChip{font-size:11px;padding:3px 8px}
   #restore{font-size:10px;padding:6px 12px}
 }
 </style>
@@ -240,6 +252,8 @@ option{background:#141d2b;color:#ece6da}
   <canvas id="c"></canvas>
   <div id="hud">
     <div id="biomeChip">—</div>
+    <div id="clockChip">17:40</div>
+    <div id="wxChip">ясно</div>
     <div id="reliefChip">рельеф</div>
     <div class="sp"></div>
     <button class="hbtn on" id="bSound" title="Звук вкл/выкл (S)"><span class="dot"></span><span class="txt">Звук</span></button>
@@ -289,13 +303,6 @@ option{background:#141d2b;color:#ece6da}
     <div class="mod warm">
       <div class="mtitle">Сцена</div>
       <select id="selLoc" aria-label="Локация"></select>
-      <select id="selTod" aria-label="Время суток">
-        <option value="-1">Время: авто</option>
-        <option value="0.27">Утро</option>
-        <option value="0.5">День</option>
-        <option value="0.74">Закат</option>
-        <option value="0">Ночь</option>
-      </select>
       <select id="selRelief" aria-label="Профиль рельефа"></select>
       <select id="selQ" aria-label="Качество">
         <option value="-1">Качество: авто</option>
@@ -314,6 +321,25 @@ option{background:#141d2b;color:#ece6da}
     </div>
 
     <div class="mod warm">
+      <div class="mtitle">Время · 24 ч</div>
+      <div class="clockrow">
+        <select id="selHour" class="tsel" aria-label="Часы"></select>
+        <select id="selMin" class="tsel" aria-label="Минуты"></select>
+      </div>
+      <div class="ctl">
+        <div class="lab"><span>Сутки</span><span class="val" id="vClock">17:40</span></div>
+        <input type="range" id="rClock" min="0" max="1439" step="1" value="1060" aria-label="Время суток в минутах">
+      </div>
+      <button class="sw" id="tAutoTime"><span>Ход времени</span><span class="track"></span></button>
+      <div class="tbtns">
+        <button class="pbtn" data-clock="370">🌅 06:10</button>
+        <button class="pbtn" data-clock="720">☀ 12:00</button>
+        <button class="pbtn" data-clock="1060">🌇 17:40</button>
+        <button class="pbtn" data-clock="30">🌙 00:30</button>
+      </div>
+    </div>
+
+    <div class="mod warm">
       <div class="mtitle">Движение</div>
       <div class="ctl">
         <div class="lab"><span>Скорость</span><span class="val" id="vSpeed">90 км/ч</span></div>
@@ -325,13 +351,12 @@ option{background:#141d2b;color:#ece6da}
 
     <div class="mod">
       <div class="mtitle">Погода</div>
+      <select id="selWx" aria-label="Погодный сценарий"></select>
+      <div class="wxnow" id="wxNow">Ясно</div>
+      <button class="sw" id="tWxAuto"><span>Динамика погоды</span><span class="track"></span></button>
       <div class="ctl">
-        <div class="lab"><span>Интенсивность</span><span class="val" id="vRain">55 %</span></div>
-        <input type="range" class="cool" id="rRain" min="0" max="100" step="1" value="55" aria-label="Интенсивность дождя">
-      </div>
-      <div class="ctl">
-        <div class="lab"><span>Плотность капель</span><span class="val" id="vDens">100 %</span></div>
-        <input type="range" class="cool" id="rDens" min="15" max="170" step="1" value="100" aria-label="Плотность капель">
+        <div class="lab"><span>Ветер</span><span class="val" id="vWind">+20</span></div>
+        <input type="range" class="cool" id="rWind" min="-100" max="100" step="1" value="20" aria-label="Ветер">
       </div>
       <div class="ctl">
         <div class="lab"><span>Туман</span><span class="val" id="vFog">30 %</span></div>
@@ -341,13 +366,19 @@ option{background:#141d2b;color:#ece6da}
         <div class="lab"><span>Блики на воде</span><span class="val" id="vGlit">70 %</span></div>
         <input type="range" class="cool" id="rGlit" min="0" max="100" step="1" value="70" aria-label="Блики на воде">
       </div>
-      <button class="sw on" id="tRainOn"><span>Дождь</span><span class="track"></span></button>
-      <button class="sw on" id="tSnowOn"><span>Снег</span><span class="track"></span></button>
+    </div>
+
+    <div class="mod green" id="modPrecip">
+      <div class="mtitle">Осадки</div>
     </div>
 
     <div class="mod green">
       <div class="mtitle">Стекло</div>
       <button class="sw on" id="tDrops"><span>Капли на стекле</span><span class="track"></span></button>
+      <div class="ctl">
+        <div class="lab"><span>Плотность капель</span><span class="val" id="vDens">100 %</span></div>
+        <input type="range" class="cool" id="rDens" min="15" max="170" step="1" value="100" aria-label="Плотность капель">
+      </div>
       <div class="ctl">
         <div class="lab"><span>Размер капель</span><span class="val" id="vSize">100 %</span></div>
         <input type="range" id="rSize" min="55" max="190" step="1" value="100" aria-label="Размер капель">
@@ -406,6 +437,7 @@ option{background:#141d2b;color:#ece6da}
         <span class="k">Плёнок</span><span class="v v" id="teTrails">0</span>
         <span class="k">Кадры</span><span class="v g" id="teFps">60</span>
         <span class="k">Биомов</span><span class="v c" id="teBio">0</span>
+        <span class="k">Осадков</span><span class="v c" id="teWx">0</span>
         <span class="k">Память</span><span class="v v" id="teMem">—</span>
       </div>
     </div>
@@ -414,6 +446,7 @@ option{background:#141d2b;color:#ece6da}
 </section>
 
 <script src="biomes.js"></script>
+<script src="weather.js"></script>
 <script>
 "use strict";
 (()=>{
@@ -448,7 +481,7 @@ function rr(ctx,x,y,w,h,r){
   ctx.lineTo(x,y+r);ctx.arcTo(x,y,x+r,y,r);ctx.closePath();
 }
 
-/* ═══════════════ 1. ДАННЫЕ БИОМОВ ═══════════════ */
+/* ═══════════════ 1. ВНЕШНИЕ МОДУЛИ ═══════════════ */
 const TB=window.TrainBiomes||{
   plants:[{id:'bush',w:160,h:110,n:2,k:1,draw:o=>{o.fillStyle='rgb(90,90,90)';
     o.beginPath();o.ellipse(80,70,58,40,0,0,TAU);o.fill()}}],
@@ -459,6 +492,12 @@ const TB=window.TrainBiomes||{
   relief:{rolling:{base:.45,h:u=>(Math.sin(u*.0012)*.5+.5)}},
   reliefNames:['rolling']
 };
+const TW=window.TrainWeather||{
+  types:[{id:'rain',label:'Дождь',def:55,phase:'scene',draw:()=>{}}],
+  presets:[],bioMap:{rain:'rain'},
+  create:()=>({k:{rain:.55},tg:{rain:.55},auto:0,wind:0,flash:0,thunder:false,name:'—'}),
+  step:()=>{},render:()=>{},wetness:()=>.5,label:()=>'—'
+};
 const PLANTS=TB.plants, BIO=TB.biomes, PROF=TB.relief, RNAMES=TB.reliefNames||Object.keys(PROF);
 const PID={};PLANTS.forEach((p,i)=>PID[p.id]=i);
 const BUSHI=BIO.map(b=>(b.bush||[b.plant]).map(id=>PID[id]!=null?PID[id]:0));
@@ -466,16 +505,21 @@ BIO.forEach(b=>{b.ty=PID[b.plant]!=null?PID[b.plant]:0});
 const RLBL={flat:'равнина',swell:'зыбь',rolling:'увалы',hills:'холмы',dunes:'дюны',ridges:'гряды',
   mountain:'горы',terrace:'террасы',plateau:'плато',karst:'карст',craters:'кратеры',ripple:'рябь',
   basin:'впадины',spikes:'пики'};
+const WTYPE=TW.types, WPRESET=TW.presets, WBIO=TW.bioMap;
 
 /* ═══════════════ 2. ПАРАМЕТРЫ ═══════════════ */
-const DEF={speed:90,rain:55,dens:100,turb:58,grip:100,size:100,refr:65,
-           dry:22,tw:85,tr:55,tg:55,shake:1,trail:1,auto:0,tod:-1,loc:-1,gdrops:1,rainOn:1,snowOn:1,
-           vol:80,fog:30,glit:70,relief:100,layers:100,rprof:-1};
+const DEF={speed:90,dens:100,turb:58,grip:100,size:100,refr:65,
+           dry:22,tw:85,tr:55,tg:55,shake:1,trail:1,auto:0,gdrops:1,
+           vol:80,fog:30,glit:70,relief:100,layers:100,rprof:-1,
+           clock:1060,autoTime:0,wind:20,wx:-1,wxAuto:0};
+WTYPE.forEach(t=>DEF['w_'+t.id]=t.def);
 const P={...DEF};
 let paused=false,soundOn=true,immersed=false,idleHide=false,lastAct=performance.now();
+const WS=TW.create();
+const WENV={W:0,H:0,S:1,T:0,X:0,spd:0,QK:1,FOG:0,NT:0,wind:.2,bio:{},glowC:null,dry:0};
 
 /* ═══════════════ 2.5 ПАМЯТЬ ═══════════════ */
-const LS='trainWindow.v1';
+const LS='trainWindow.v2';
 let memLS=true,memIDB=true,db=null,dbFail=false;
 function openDB(){
   return new Promise((res,rej)=>{
@@ -508,7 +552,7 @@ function curTime(){const t=(AU.el&&AU.el.currentTime>0)?AU.el.currentTime:restor
 function writeState(silent){
   if(!memLS)return;
   try{
-    localStorage.setItem(LS,JSON.stringify({v:1,P:{...P},qMode,soundOn,
+    localStorage.setItem(LS,JSON.stringify({v:2,P:{...P},qMode,soundOn,
       player:{idx:PL.idx,time:curTime(),mode:PL.mode,shuffle:PL.shuffle}}));
     if(!silent)flashMem();
   }catch(e){memLS=false;updateMem()}
@@ -516,7 +560,14 @@ function writeState(silent){
 function saveState(){clearTimeout(saveT);saveT=setTimeout(()=>writeState(false),240)}
 function loadState(){
   try{
-    const raw=localStorage.getItem(LS);if(!raw)return null;
+    let raw=localStorage.getItem(LS);
+    if(!raw){
+      const old=localStorage.getItem('trainWindow.v1');
+      if(old){const o=JSON.parse(old);
+        if(o&&o.P){if(typeof o.P.tod==='number'&&o.P.tod>=0)o.P.clock=Math.round(o.P.tod*1440);
+          if(typeof o.P.rain==='number')o.P.w_rain=o.P.rain;raw=JSON.stringify(o)}}
+    }
+    if(!raw)return null;
     const s=JSON.parse(raw);if(!s||typeof s!=='object')return null;
     if(s.P)for(const k in DEF){const v=s.P[k];if(typeof v==='number'&&isFinite(v))P[k]=v}
     return s;
@@ -525,10 +576,11 @@ function loadState(){
 function clampParams(){
   for(const b of binds){const el=$('#'+b[0]);if(!el)continue;
     P[b[1]]=clamp(Math.round(P[b[1]]),+el.min,+el.max)}
-  for(const k of['shake','trail','auto','gdrops','rainOn','snowOn'])P[k]=P[k]?1:0;
+  for(const k of['shake','trail','auto','gdrops','autoTime','wxAuto'])P[k]=P[k]?1:0;
   P.loc=clamp(Math.round(P.loc),-1,BIO.length-1);
   P.rprof=clamp(Math.round(P.rprof),-1,RNAMES.length-1);
-  if(![-1,0,.27,.5,.74].includes(P.tod))P.tod=-1;
+  P.wx=clamp(Math.round(P.wx),-1,WPRESET.length-1);
+  P.clock=clamp(Math.round(P.clock),0,1439);
 }
 function flashMem(){const el=$('#teMem');if(!el)return;
   el.textContent='сохранено';el.classList.add('flash');clearTimeout(memFlashT);
@@ -548,9 +600,6 @@ function mixB(a,b,t){const o={};for(const k in a){const v=a[k];
   else o[k]=t>.5?b[k]:v}return o}
 const SEGLEN=9000,TRANS=2800;
 let SEG=[],lock=-1;
-/* Кэш «локального биома» по индексу сегмента. Растение принимает решения
-   (вид, густота, кластеризация) по СВОЕЙ мировой координате, а не по позиции поезда —
-   поэтому состав растительности не перестраивается во время перехода биомов. */
 const SEGBC=new Map();
 function segBio(k){
   let e=SEGBC.get(k);if(e)return e;
@@ -558,27 +607,40 @@ function segBio(k){
   const A=BIO[a.i],B=BIO[n.i];
   e={i0:a.i,i1:n.i,s:a.s,l:a.l,
     ra:PROF[A.relief]||PROF.rolling,rb:PROF[B.relief]||PROF.rolling,
-    ampa:A.amp,ampb:B.amp};
+    ampa:A.amp,ampb:B.amp,
+    rA:A.reliefAmp==null?.5:A.reliefAmp,rB:B.reliefAmp==null?.5:B.reliefAmp,
+    wA:A.w||0,wB:B.w||0};
   SEGBC.set(k,e);return e;
 }
 function nextSeg(){const L=SEG[SEG.length-1];let i;
   if(lock>=0)i=lock;else{do{i=Math.floor(Math.random()*BIO.length)}while(L&&i===L.i&&BIO.length>1)}
   return{s:L?L.s+L.l:-30000,l:lock>=0?1e12:SEGLEN*(.6+Math.random()),i}}
-function segAt(d){
+function segIndex(w){
   let guard=0;
-  while((!SEG.length||SEG[SEG.length-1].s+SEG[SEG.length-1].l<=d+9000)&&guard++<400)SEG.push(nextSeg());
+  while((!SEG.length||SEG[SEG.length-1].s+SEG[SEG.length-1].l<=w)&&guard++<400)SEG.push(nextSeg());
   let lo=0,hi=SEG.length-1;
-  while(lo<hi){const m=(lo+hi+1)>>1;if(SEG[m].s<=d)lo=m;else hi=m-1}
+  while(lo<hi){const m=(lo+hi+1)>>1;if(SEG[m].s<=w)lo=m;else hi=m-1}
   guard=0;while(lo+1>=SEG.length&&guard++<8)SEG.push(nextSeg());
   return lo;
 }
-function palAt(d){const k=segAt(d),a=SEG[k],n=SEG[k+1]||a;return mixB(BIO[a.i],BIO[n.i],smooth(a.l-TRANS,a.l,d-a.s))}
-function biomeAt(b){const k=segAt(b),a=SEG[k],n=SEG[k+1]||a;return[a.i,n.i,smooth(a.l-TRANS,a.l,b-a.s)]}
+let _lk=-1,_ls=0,_le=0;
+function segFast(w){
+  if(_lk>=0&&w>=_ls&&w<_le)return _lk;
+  if(_lk>=0&&w>=_le&&_lk<SEG.length){
+    let k=_lk;
+    while(k<SEG.length-1&&w>=SEG[k].s+SEG[k].l)k++;
+    if(w>=SEG[k].s&&w<SEG[k].s+SEG[k].l&&k+1<SEG.length){
+      _lk=k;_ls=SEG[k].s;_le=SEG[k].s+SEG[k].l;return k}
+  }
+  const k=segIndex(w);_lk=k;_ls=SEG[k].s;_le=SEG[k].s+SEG[k].l;return k;
+}
+function palAt(d){const k=segIndex(d),a=SEG[k],n=SEG[k+1]||a;return mixB(BIO[a.i],BIO[n.i],smooth(a.l-TRANS,a.l,d-a.s))}
+function biomeAt(b){const k=segIndex(b),a=SEG[k],n=SEG[k+1]||a;return[a.i,n.i,smooth(a.l-TRANS,a.l,b-a.s)]}
 function setLoc(target){
-  lock=target;const d0=X+.4*W+200;const k=segAt(d0),a=SEG[k];
+  lock=target;const d0=X+.4*W+200;const k=segIndex(d0),a=SEG[k];
   if(d0-a.s>a.l-TRANS){SEG.length=k+1;SEG.push(nextSeg());SEG[k+1].l=3200}
   else{a.l=d0-a.s+3200;SEG.length=k+1;SEG.push(nextSeg())}
-  SEGBC.clear();
+  SEGBC.clear();_lk=-1;
 }
 
 /* ═══════════════ 4. СОСТОЯНИЕ ═══════════════ */
@@ -588,45 +650,72 @@ const NBANDS=28;
 const GBS=new Float64Array(NBANDS+1),GW=new Float64Array(NBANDS),GAC=new Float64Array(NBANDS+1);
 const GY=new Float64Array(NBANDS+1),GD=new Float64Array(NBANDS+1);
 let EST=14,ENS=0;
-const EDGE=[],treeBk=Array.from({length:NBANDS},()=>[]),glowPts=[];
+const EDGE=[],treeBk=Array.from({length:NBANDS},()=>[]);
+const glowBk=Array.from({length:NBANDS},()=>[]);
+let hasGlow=false;
 let prevWm=0;
-let phase=.3+Math.random()*.4,todTarget=-1,NT=0,TWL=0;
+let phase=1060/1440,NT=0,TWL=0;
 let SKY1=[120,150,200],SKY2=[200,220,240];
 let fps=60,lensCap=130,filmBudget=70,filmRefract=true;
 const midPal=()=>MID||pl[cols>>1]||pl[0]||BIO[0];
 const NIGHT_INK=[8,11,22];
 
-/* ── рельеф: непрерывное смешение профилей + кросс-фейд при ручной фиксации ── */
-let RPA=null,RPB=null,RPT=0,RPBase=.45,REL=0,SNAP=null,SMIX=1;
+/* ═══ РЕЛЬЕФ — СТАТИЧНОЕ ПОЛЕ В МИРОВЫХ КООРДИНАТАХ ═══ */
 function samplePair(a,b,t,u){
   const v=a.h(u);
   if(t<.002||b===a)return clamp(v,0,1);
   return clamp(v+(b.h(u)-v)*t,0,1);
 }
-function setReliefProfiles(){
-  let a,b,t;
-  if(P.rprof>=0&&RNAMES[P.rprof]){const pr=PROF[RNAMES[P.rprof]]||PROF.rolling;a=b=pr;t=0}
-  else{const ba=biomeAt(X);a=PROF[BIO[ba[0]].relief]||PROF.rolling;b=PROF[BIO[ba[1]].relief]||a;t=ba[2]}
-  const base=lerp(a.base,b.base,t),probe=samplePair(a,b,t,1731.7);
-  if(RPA){
-    const op=samplePair(RPA,RPB,RPT,1731.7);
-    if(SMIX>=1&&Math.abs(probe-op)+Math.abs(base-RPBase)>.05){SNAP={a:RPA,b:RPB,t:RPT,base:RPBase};SMIX=0}
+let curMode=-2,prevMode=-1,modeMix=1;
+function updateReliefMode(){
+  const m=P.rprof;
+  if(m!==curMode){if(curMode!==-2){prevMode=curMode;modeMix=0}curMode=m}
+  if(modeMix<1){modeMix=Math.min(1,modeMix+DT/1.2);if(modeMix>=1)prevMode=-1}
+}
+function modeH(sw,mode){
+  if(mode>=0&&RNAMES[mode]){const pr=PROF[RNAMES[mode]]||PROF.rolling;return clamp(pr.h(sw),0,1)}
+  const sb=segBio(segFast(sw));
+  return samplePair(sb.ra,sb.rb,smooth(sb.l-TRANS,sb.l,sw-sb.s),sw);
+}
+function modeBase(sw,mode){
+  if(mode>=0&&RNAMES[mode]){const pr=PROF[RNAMES[mode]]||PROF.rolling;return pr.base}
+  const sb=segBio(segFast(sw));
+  return lerp(sb.ra.base,sb.rb.base,smooth(sb.l-TRANS,sb.l,sw-sb.s));
+}
+function fieldH(sw){
+  const v=modeH(sw,curMode);
+  if(modeMix>=1||prevMode===-1)return v;
+  return lerp(modeH(sw,prevMode),v,modeMix);
+}
+function fieldBase(sw){
+  const v=modeBase(sw,curMode);
+  if(modeMix>=1||prevMode===-1)return v;
+  return lerp(modeBase(sw,prevMode),v,modeMix);
+}
+function fieldAmp(sw){
+  const sb=segBio(segFast(sw));
+  const t=smooth(sb.l-TRANS,sb.l,sw-sb.s);
+  const amp=lerp(sb.rA,sb.rB,t),wat=lerp(sb.wA,sb.wB,t);
+  return clamp(amp,0,2)*(1-wat*.7)*(P.relief/100);
+}
+function reliefW(sw,p){
+  if(p<.02)return 0;
+  const tp=1-smooth(2.3,3.0,p);
+  if(tp<=0)return 0;
+  return (fieldH(sw)-fieldBase(sw))*S*(4+26*fieldAmp(sw))*(.30+Math.min(p,2.4)*.75)*tp;
+}
+const relief=(x,p)=>p<.02?0:reliefW(X+(x-W/2)/p,p);
+function profAt(sb,t,u){
+  let v;
+  if(curMode>=0&&RNAMES[curMode]){const pr=PROF[RNAMES[curMode]]||PROF.rolling;v=clamp(pr.h(u),0,1)}
+  else v=samplePair(sb.ra,sb.rb,t,u);
+  if(modeMix<1&&prevMode!==-1){
+    let o;
+    if(prevMode>=0&&RNAMES[prevMode]){const pr=PROF[RNAMES[prevMode]]||PROF.rolling;o=clamp(pr.h(u),0,1)}
+    else o=samplePair(sb.ra,sb.rb,t,u);
+    v=lerp(o,v,modeMix);
   }
-  RPA=a;RPB=b;RPT=t;RPBase=base;
-  if(SMIX<1){SMIX=Math.min(1,SMIX+DT/1.4);if(SMIX>=1)SNAP=null}
-}
-function hBlend(u){
-  if(!RPA)return .5;
-  const v=samplePair(RPA,RPB,RPT,u);
-  if(SMIX>=1||!SNAP)return v;
-  const o=samplePair(SNAP.a,SNAP.b,SNAP.t,u);
-  return clamp(o+(v-o)*SMIX,0,1);
-}
-const hBase=()=>(SMIX<1&&SNAP)?lerp(SNAP.base,RPBase,SMIX):RPBase;
-function relief(x,p){
-  const t=1-smooth(2.3,3.0,p);
-  if(t<=0)return 0;
-  return (hBlend(X*p+x)-hBase())*S*(4+26*REL)*(.30+Math.min(p,2.4)*.75)*t;
+  return v;
 }
 
 /* ═══════════════ 5. ТЕКСТУРЫ ЗЕМЛИ ═══════════════ */
@@ -706,6 +795,8 @@ let GLITC='255,240,210';
 let mirC=mk(2,2),mirX=mirC.getContext('2d'),mirW=2,mirH=2,mirScale=.2,mirReady=false;
 let bandC=mk(2,2),bandX=bandC.getContext('2d');
 const BANDH=72;
+const ES=.5;
+let emiC=mk(2,2),emiX=emiC.getContext('2d'),emiW=2,emiH=2;
 function mirrorSnapshot(y0){
   mirX.setTransform(1,0,0,-1,0,mirH);
   mirX.drawImage(cv,0,0,cv.width,Math.max(1,Math.round((y0+2)*DPR)),0,0,mirW,mirH);
@@ -750,7 +841,7 @@ function glassGlare(){
   const day=SUN.up>.02,night=!day&&MOON.up>.03;
   if(!day&&!night)return;
   const gx0=day?SUN.x:MOON.x,gy0=day?SUN.y:MOON.y,up=day?SUN.up:MOON.up*.45;
-  const rain=P.rainOn?clamp(P.rain/100,0,1):0;
+  const rain=clamp(TW.wetness(WS,WENV),0,1);
   const gx=gx0+Math.sin(T*.47)*1.6*S,gy=gy0+Math.cos(T*.33)*1.1*S;
   const cx=win.x+win.w/2,cy=win.y+win.h/2;
   const warm=day?mc([255,232,190],[255,170,110],SUN.low):[214,226,255];
@@ -784,47 +875,6 @@ function glassGlare(){
     gr.addColorStop(1,'rgba(0,0,0,0)');
     g.fillStyle=gr;g.beginPath();g.arc(gx,gy,H*.16,0,TAU);g.fill()}
   g.restore()}
-function bioGlow(mid){
-  if(glowPts.length){
-    g.save();g.globalCompositeOperation='screen';
-    const att=1-FOG*.3;
-    for(const p of glowPts){
-      const pulse=p.core?(.78+.22*Math.sin(T*.85+p.x*.021)):(.72+.28*Math.sin(T*1.15+p.x*.012));
-      const a=p.a*att*pulse;if(a<.008)continue;
-      const c=p.c,gr=g.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);
-      if(p.core){
-        gr.addColorStop(0,`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${(a*.82).toFixed(3)})`);
-        gr.addColorStop(.4,`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${(a*.28).toFixed(3)})`);
-      }else{
-        gr.addColorStop(0,`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${(a*.46).toFixed(3)})`);
-        gr.addColorStop(.42,`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${(a*.15).toFixed(3)})`);
-      }
-      gr.addColorStop(1,'rgba(0,0,0,0)');
-      g.fillStyle=gr;g.beginPath();g.arc(p.x,p.y,p.r,0,TAU);g.fill()}
-    g.restore()}
-  const sp=mid.spore||0,em=mid.ember||0;
-  if(sp<.02&&em<.02)return;
-  g.save();g.globalCompositeOperation='screen';
-  if(sp>.02){
-    const n=Math.round((QL>=2?66:30)*sp),M=W*1.3;
-    const c=(mid.glow||0)>.5?'150,255,225':'226,182,255';
-    for(let i=0;i<n;i++){
-      const x=((hs(i*3.7)*M-X*.55+Math.sin(T*.35+i)*26*S)%M+M)%M-W*.15;
-      const y=H*.28+((hs(i*7.1)*H+T*(9+hs(i)*15)*S)%H)*.64;
-      const r=(1.2+hs(i*2.3)*2.2)*S*4,a=(.14+.34*Math.abs(Math.sin(T*.7+i*1.7)))*sp*(1-FOG*.35);
-      const gr=g.createRadialGradient(x,y,0,x,y,r);
-      gr.addColorStop(0,`rgba(${c},${a.toFixed(3)})`);gr.addColorStop(1,'rgba(0,0,0,0)');
-      g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}}
-  if(em>.02){
-    const n=Math.round((QL>=2?46:22)*em),M=W*1.2;
-    for(let i=0;i<n;i++){
-      const x=((hs(i*4.9)*M-X*.85+Math.sin(T*.6+i*2)*14*S)%M+M)%M-W*.1;
-      const y=H*.96-((hs(i*8.3)*H*.5+T*(22+hs(i)*30)*S)%(H*.5));
-      const r=(.9+hs(i*1.9)*1.7)*S*3.4,a=(.16+.4*Math.abs(Math.sin(T*1.6+i*2.3)))*em;
-      const gr=g.createRadialGradient(x,y,0,x,y,r);
-      gr.addColorStop(0,`rgba(255,${140+hs(i)*70|0},60,${a.toFixed(3)})`);gr.addColorStop(1,'rgba(0,0,0,0)');
-      g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}}
-  g.restore()}
 
 /* ═══════════════ 7. СПРАЙТЫ ═══════════════ */
 const SH=PLANTS.map(p=>Array.from({length:p.n},(_,vi)=>{
@@ -856,29 +906,30 @@ function tinted(bi,ty){
   return c.ty[ty]}
 function preloadTints(){
   for(const x of[X-3000,X+.4*W+4000]){
-    const base=segAt(x);
+    const base=segIndex(x);
     for(let o=0;o<2;o++){const seg=SEG[base+o];if(!seg)continue;
       const c=getTN(seg.i),ty=BIO[seg.i].ty;
       if(!c.ty[ty]){tinted(seg.i,ty);return}}}}
+function treeSprite(bi,ty,r){
+  const t=PLANTS[ty];
+  return tinted(bi,ty)[Math.floor(r*997)%t.n][(r*13%1)>.5?1:0];
+}
 function drawTree(bi,ty,x,y,s,r){
   ty=clamp(ty|0,0,PLANTS.length-1);const t=PLANTS[ty],dh=s*t.k,dw=dh*t.w/t.h;
   if(!(dw>0&&dh>0))return;
-  g.drawImage(tinted(bi,ty)[Math.floor(r*997)%t.n][(r*13%1)>.5?1:0],x-dw/2,y-dh,dw,dh)}
+  g.drawImage(treeSprite(bi,ty,r),x-dw/2,y-dh,dw,dh)}
 function bandOf(p){
   const n=NBANDS;
   if(p<=GD[0])return 0;if(p>=GD[n])return n-1;
   let lo=0,hi=n;
   while(lo+1<hi){const m=(lo+hi)>>1;if(GD[m]<=p)lo=m;else hi=m}
   return lo}
-function surfaceY(x,p){
-  const k=bandOf(p),t=clamp((p-GD[k])/Math.max(1e-6,GD[k+1]-GD[k]),0,1);
-  const a=GY[k]-relief(x,GD[k]),b=GY[k+1]-relief(x,GD[k+1]);
-  return a+(b-a)*t}
 const ROWS=[{p:.1},{p:.16},{p:.24},{p:.3,b:1},{p:.35},{p:.42,b:1},{p:.5},{p:.6,b:1},
             {p:.7},{p:.8,b:1},{p:.95},{p:1.1,b:1},{p:1.3},{p:1.5,b:1},{p:1.9,b:1},{p:2.4,b:1}];
 function collectTrees(){
-  for(let k=0;k<NBANDS;k++)treeBk[k].length=0;
-  glowPts.length=0;
+  for(let k=0;k<NBANDS;k++){treeBk[k].length=0;glowBk[k].length=0}
+  hasGlow=false;
+  let glowBudget=118;
   for(let j=0;j<ROWS.length;j++){
     if(QL<=1&&j<3)continue;
     if(QL===0&&(j&1)&&ROWS[j].p<1.2)continue;
@@ -891,40 +942,89 @@ function collectTrees(){
       const r1=hs(i*3.1+j*17),r=hs(i*9.3+j*17),u=hs(i*13.7+j*17);
       const sw=(i+hs(i*5.7+j*17))*cell,pj=p*(1+(k-1)*.05),sx=W/2+(sw-X)*pj;
       if(sx<-260||sx>W+260)continue;
-      /* всё, что определяет растение, берётся из его СОБСТВЕННОЙ мировой точки:
-         ни один множитель не зависит от позиции поезда → нет перестроений и подмен */
       const wb=sw-W/(2*p)+W*.35;
-      const lb=segBio(segAt(wb));
+      const lb=segBio(segIndex(wb));
       const lt=smooth(lb.l-TRANS,lb.l,wb-lb.s);
       const bi=u<lt?lb.i1:lb.i0,B=BIO[bi];
       const m=fbm(wb*.0005+(bush?9:0));
       let d=Math.min(1,(bush?B.den*.9+.35:B.den)*(bush?.7+.6*m:.4+1.2*m))*(1-(p>.13&&p<.95?B.w*.97:0));
       const ampL=lerp(lb.ampa,lb.ampb,lt),rb=smooth(.4,1.05,ampL);
-      if(rb>.002){
-        const wu=W*.5+sw*pj;
-        const th=samplePair(lb.ra,lb.rb,lt,wu);
-        d*=lerp(1,clamp(1.4-th*1.2,.3,1.45),rb);
-      }
+      if(rb>.002){const th=samplePair(lb.ra,lb.rb,lt,sw);d*=lerp(1,clamp(1.4-th*1.2,.3,1.45),rb)}
       if(r1>d)continue;
       const bl=BUSHI[bi]||[0];
       const ty=bush?bl[(hs(i*31.7+j*13.3)*bl.length)|0]:B.ty;
-      const size=unit*pj*(.7+r*.6),sy=surfaceY(sx,pj);
-      treeBk[bandOf(pj)].push(bi,ty,sx,sy,size,r,alpha);
+      const size=unit*pj*(.7+r*.6);
+      const kb=bandOf(pj),tt=clamp((pj-GD[kb])/Math.max(1e-6,GD[kb+1]-GD[kb]),0,1);
+      const sy=GY[kb]+(GY[kb+1]-GY[kb])*tt-reliefW(sw,pj);
+      treeBk[kb].push(bi,ty,sx,sy,size,r,alpha);
       const gl=B.glow||0,plant=PLANTS[ty],gd=plant.glow;
-      if(gl>.02&&QL>=1&&gd){
+      if(gl>.02&&QL>=1&&gd&&glowBudget>0){
         const dh=size*plant.k,dw=dh*plant.w/plant.h,vi=Math.floor(r*997)%plant.n;
-        const c1=B.glowC||[110,255,220],c2=B.glowC2||c1;
-        if(gd.core&&gd.core.anchors&&glowPts.length<108){
+        const c1=B.glowC||[110,255,220],c2=B.glowC2||c1,GB=glowBk[kb];
+        if(gd.core&&gd.core.anchors){
           const pts=gd.core.anchors(vi);
-          for(let q=0;q<pts.length;q++){const pd=pts[q];
-            glowPts.push({x:sx-dw/2+pd.x/plant.w*dw,y:sy-dh+pd.y/plant.h*dh,
+          for(let q=0;q<pts.length&&glowBudget>0;q++,glowBudget--){
+            const pd=pts[q];
+            GB.push({x:sx-dw/2+pd.x/plant.w*dw,y:sy-dh+pd.y/plant.h*dh,
               r:Math.max(2.4,dh*pd.r/plant.h),a:gl*alpha*gd.core.a,
-              c:(gd.core.alternate&&q%2)?c2:c1,core:1})}}
-        if(gd.halo&&glowPts.length<126){
+              c:(gd.core.alternate&&q%2)?c2:c1,core:1});
+            hasGlow=true;
+          }
+        }
+        if(gd.halo&&glowBudget>0){
+          glowBudget--;
           const hl=gd.halo;
-          glowPts.push({x:sx-dw/2+hl.x*dw,y:sy-dh+hl.y*dh,r:Math.max(6,dh*hl.r),
-            a:gl*alpha*hl.a,c:c1})}
+          GB.push({x:sx-dw/2+hl.x*dw,y:sy-dh+hl.y*dh,r:Math.max(6,dh*hl.r),
+            a:gl*alpha*hl.a,c:c1});
+          hasGlow=true;
+        }
       }}}
+}
+function emiBegin(){
+  emiX.setTransform(ES,0,0,ES,0,0);
+  emiX.globalCompositeOperation='source-over';emiX.globalAlpha=1;
+  emiX.clearRect(0,0,W+4,H+4);
+}
+function emiEraseBand(e){
+  const k=e.i,ya=GY[k],yb=GY[k+1],E0=EDGE[k],E1=EDGE[k+1];
+  emiX.globalCompositeOperation='destination-out';emiX.globalAlpha=1;
+  emiX.fillStyle='#000';
+  emiX.beginPath();emiX.moveTo(-14,ya-E0[0]);
+  for(let n=1;n<ENS;n++)emiX.lineTo(-12+n*EST,ya-E0[n]);
+  emiX.lineTo(W+14,ya-E0[ENS-1]);
+  for(let n=ENS-1;n>=0;n--)emiX.lineTo(-12+n*EST,yb-E1[n]);
+  emiX.closePath();emiX.fill();
+}
+function emiEraseTree(bi,ty,x,y,s,r){
+  ty=clamp(ty|0,0,PLANTS.length-1);const t=PLANTS[ty],dh=s*t.k,dw=dh*t.w/t.h;
+  if(!(dw>0&&dh>0))return;
+  emiX.globalCompositeOperation='destination-out';emiX.globalAlpha=1;
+  emiX.drawImage(treeSprite(bi,ty,r),x-dw/2,y-dh,dw,dh);
+}
+function emiAddGlow(k){
+  const arr=glowBk[k];if(!arr.length)return;
+  emiX.globalCompositeOperation='lighter';emiX.globalAlpha=1;
+  const att=1-FOG*.3;
+  for(let i=0;i<arr.length;i++){
+    const p=arr[i];
+    const pulse=p.core?(.78+.22*Math.sin(T*.85+p.x*.021)):(.72+.28*Math.sin(T*1.15+p.x*.012));
+    const a=p.a*att*pulse;if(a<.008)continue;
+    const c=p.c,gr=emiX.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);
+    if(p.core){
+      gr.addColorStop(0,`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${(a*.82).toFixed(3)})`);
+      gr.addColorStop(.4,`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${(a*.28).toFixed(3)})`);
+    }else{
+      gr.addColorStop(0,`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${(a*.46).toFixed(3)})`);
+      gr.addColorStop(.42,`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${(a*.15).toFixed(3)})`);
+    }
+    gr.addColorStop(1,'rgba(0,0,0,0)');
+    emiX.fillStyle=gr;emiX.beginPath();emiX.arc(p.x,p.y,p.r,0,TAU);emiX.fill();
+  }
+}
+function emiComposite(){
+  g.save();g.globalCompositeOperation='screen';g.globalAlpha=1;
+  g.drawImage(emiC,0,0,emiW,emiH,0,0,W,H);
+  g.restore();
 }
 
 /* ═══════════════ 8. ПЕЙЗАЖ ═══════════════ */
@@ -939,7 +1039,15 @@ function hills(p,base,amp,hz,mf){
       gr.addColorStop(clamp(i*48/W,0,1),cs(c))}
     e=HC[p]={g:gr,t:T}}
   g.fillStyle=e.g;g.beginPath();g.moveTo(-10,H);
-  for(let x=-10;x<W+16;x+=8)g.lineTo(x,base-amp*hBlend((X*p+x)*.4));
+  const pp=Math.max(p,.03);
+  for(let x=-10;x<W+16;x+=6){
+    const sw=X+(x-W/2)/pp;
+    const sb=segBio(segFast(sw));
+    const t=smooth(sb.l-TRANS,sb.l,sw-sb.s);
+    const u=sw*.15;
+    const h=(profAt(sb,t,u-7)+2*profAt(sb,t,u)+profAt(sb,t,u+7))*.25;
+    g.lineTo(x,base-amp*lerp(sb.ampa,sb.ampb,t)*h);
+  }
   g.lineTo(W+16,H);g.fill()}
 function groundPrep(y0,c){
   const N=NBANDS,Y=H*1.02-y0,Yref=H*.59,mid=midPal();
@@ -977,6 +1085,7 @@ function groundPrep(y0,c){
   for(let k=0;k<=N;k++){
     let a=EDGE[k];if(!a||a.length<ENS)a=EDGE[k]=new Float32Array(ENS);
     const p=GD[k];
+    if(p<.02){a.fill(0);continue}
     for(let n=0;n<ENS;n++)a[n]=relief(-12+n*EST,p)}
   prevWm=0}
 function drawBand(e,y0){
@@ -1055,58 +1164,11 @@ function sleepers(y0,c){
       g.fillStyle='#5a3a32';g.beginPath();g.arc(x,y,1.5*p*S+1,0,TAU);g.fill();
       g.fillStyle='rgba(0,0,0,.45)';g.fillRect(x-2*p*S,y+1.5*p*S,4*p*S,p*S)});
     g.globalAlpha=1}}
-const FLAKE=(()=>{const n=48,c=mk(n,n),x=c.getContext('2d'),gr=x.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);
-  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.85)');
-  gr.addColorStop(.7,'rgba(255,255,255,.25)');gr.addColorStop(1,'rgba(255,255,255,0)');
-  x.fillStyle=gr;x.fillRect(0,0,n,n);return c})();
-function precipitation(mid,rain){
-  const LAY=[[1.1,.55,1.2],[2,.8,2.4],[3.6,1,4.2]],MM=W*1.4;
-  if(P.snowOn&&mid.snow>.02){
-    const sn=Math.min(1,mid.snow);
-    LAY.forEach((l,L)=>{
-      const p=l[0],n=Math.ceil(100*sn*l[1]*QK[QL]),sz=l[2]*S,bl=Math.min(spd*3.5*p*.010,60*S);
-      g.globalAlpha=(.95-L*.16)*sn;
-      for(let i=0;i<n;i++){
-        const x=(((hs(i*3+L*101)*MM-X*p+Math.sin(T*.8+i)*10*p)%MM)+MM)%MM-W*.2;
-        const y=(hs(i*7+L*57)*H+T*55*p*S)%H,d=sz*(.9+1.3*hs(i));
-        g.drawImage(FLAKE,x-d/2,y-d/2,d+bl,d)}});
-    g.globalAlpha=1}
-  if((mid.steam||0)>.02){
-    const n=Math.ceil((QL>=2?26:12)*mid.steam),M=W*1.2;
-    for(let i=0;i<n;i++){
-      const life=((T*(.10+hs(i)*.09)+hs(i*3.1))%1);
-      const x=((hs(i*5.7)*M-X*.5)%M+M)%M-W*.1+Math.sin(T*.4+i)*22*S*life;
-      const y=H*.74-life*H*.44,d=(26+life*130)*S*(.6+hs(i*2.3)*.8);
-      g.globalAlpha=(1-life)*.30*mid.steam*(1-NT*.3);
-      g.drawImage(FLAKE,x-d/2,y-d/2,d,d)}
-    g.globalAlpha=1}
-  if((mid.ash||0)>.02){
-    const an=Math.ceil((QL>=2?150:66)*mid.ash);
-    for(let i=0;i<an;i++){
-      const x=((hs(i*2.9)*MM-X*.7+Math.sin(T*.5+i)*20*S)%MM+MM)%MM-W*.2;
-      const y=(hs(i*6.1)*H+T*(24+hs(i)*22)*S)%H,s2=(.8+hs(i*3.3)*1.9)*S;
-      g.fillStyle=`rgba(${182+hs(i)*44|0},${174+hs(i)*38|0},${168+hs(i)*34|0},${((.16+.3*hs(i*1.7))*mid.ash).toFixed(3)})`;
-      g.fillRect(x,y,s2,s2*1.4)}}
-  if(rain>.02){
-    const vyW=118,vxW=spd*3.5;
-    LAY.forEach((l,L)=>{
-      const p=l[0],n=Math.ceil(120*rain*l[1]*QK[QL]),vx=vxW*p,vy=vyW*p,sp=Math.hypot(vx,vy)||1,ux=vx/sp,uy=vy/sp;
-      g.strokeStyle=`rgba(200,214,232,${(.20+L*.06)*rain*(1-NT*.28)*(1-FOG*.30)})`;
-      g.lineWidth=.6+L*.35;g.beginPath();
-      for(let i=0;i<n;i++){
-        const jit=hs(i*5.3+L*29.1),gust=(hs(i*11.7+L*3.3)-.5)*.14,ca=Math.cos(gust),sa=Math.sin(gust);
-        const dx=ux*ca-uy*sa,dy=uy*ca+ux*sa,len=Math.min(sp*(.022+.02*jit),150*S);
-        const x=((hs(i*3+L*101)*MM-X*p)%MM+MM)%MM-W*.2,y=(hs(i*7+L*57)*H+T*vy)%H;
-        g.moveTo(x,y);g.lineTo(x+dx*len,y-dy*len)}
-      g.stroke()})}}
 const VEILP=[.35,.6,.95],VEILA=[.30,.20,.12];
-function scene(rain){
+function scene(){
   const mid=midPal();
-  setReliefProfiles();
-  const bob=(vn1(X*.00012)-.5)*2*22*S*clamp(mid.reliefAmp*.8,.1,1.2);
-  const y0=.43*H+bob;
-  REL=clamp(mid.reliefAmp,0,2)*(1-(mid.w||0)*.7)*(P.relief/100);
-  FOG=clamp(mid.fog+(P.fog/100)*(1-mid.fog)*.9+rain*.05,0,1);
+  updateReliefMode();
+  const y0=.43*H;
   mirReady=false;
   const sk1=mc(mc(mid.sk1,[8,12,36],NT),[120,90,130],TWL*.3);
   const sk2=mc(mc(mid.sk2,[22,31,66],NT),[255,150,90],TWL*.55);
@@ -1116,7 +1178,7 @@ function scene(rain){
   g.fillStyle=gr;g.fillRect(-24,-24,W+48,H+48);
   if(NT>.05){
     g.fillStyle='#fff';
-    const a=NT*NT*(1-mid.fog*.8)*(1-rain*.75),M=W*1.2;
+    const a=NT*NT*(1-mid.fog*.8)*(1-WENV.wet*.6),M=W*1.2;
     for(let i=0,ns=QL>=2?110:55;i<ns;i++){
       g.globalAlpha=a*(.4+.6*Math.abs(Math.sin(T*(.5+hs(i)*2)+i)))*(.4+.6*hs(i+5));
       const z=(1+hs(i+9)*1.6)*S;
@@ -1128,7 +1190,7 @@ function scene(rain){
     const f=clamp(fr,0,1),alt=Math.sin(f*Math.PI),low=1-alt;
     const sx=W*(.1+.8*clamp(fr,-.1,1.1)),sy=y0*(1.05-.95*alt);
     const warm=clamp(Math.pow(low,1.7)+TWL*.30,0,1),core=mc([255,246,220],[255,118,44],warm);
-    const vis=smooth(-.06,.05,fr)*(1-smooth(.95,1.06,fr)),atmo=(1-FOG*.30)*(1-rain*.55);
+    const vis=smooth(-.06,.05,fr)*(1-smooth(.95,1.06,fr)),atmo=(1-FOG*.30)*(1-WENV.wet*.5);
     SUN.x=sx;SUN.y=sy;SUN.low=low;SUN.up=vis*clamp(alt*2.4,0,1)*atmo;
     GLITC=`${core[0]|0},${Math.min(255,core[1]+40)|0},${Math.min(255,core[2]+60)|0}`;
     gr=g.createRadialGradient(sx,sy,0,sx,sy,H*(.30+.34*FOG+.16*low));
@@ -1137,7 +1199,7 @@ function scene(rain){
     gr.addColorStop(1,'rgba(255,240,210,0)');
     g.fillStyle=gr;g.fillRect(0,0,W,H);
     sunRays(sx,sy,vis*atmo*(1-alt*.55));
-    const R=(15+9*low)*S*(1+FOG*.2),da=(.55+mid.sun*.45)*vis*(1-FOG*.55)*(1-rain*.6);
+    const R=(15+9*low)*S*(1+FOG*.2),da=(.55+mid.sun*.45)*vis*(1-FOG*.55)*(1-WENV.wet*.55);
     if(da>.02){
       const hi=mc(core,[255,255,255],.55);
       gr=g.createRadialGradient(sx,sy,0,sx,sy,R);
@@ -1163,35 +1225,44 @@ function scene(rain){
     gr.addColorStop(0,`rgba(235,240,255,${NT})`);gr.addColorStop(.12,`rgba(235,240,255,${NT*.9})`);
     gr.addColorStop(.14,`rgba(200,215,255,${NT*.25})`);gr.addColorStop(1,'rgba(200,215,255,0)');
     g.fillStyle=gr;g.fillRect(mx-70*S,my-70*S,140*S,140*S)}
+  const cloudK=clamp(.35+WS.k.rain*.5+WS.k.storm*.7+WS.k.snow*.4,0,1.4);
   for(let i=0,nc=QL>=2?14:QL===1?9:6;i<nc;i++){
     const sc=(.9+hs(i)*1.3)*S*1.5,m=W+3200*S;
     const x=(((i*m/nc+(hs(i+9)-.5)*m/(nc+4)-X*.012-T*5)%m)+m)%m-1600*S;
-    g.globalAlpha=(.5+hs(i+4)*.4)*(1-NT*.74)*(1-FOG*.5);
+    g.globalAlpha=clamp((.5+hs(i+4)*.4)*(1-NT*.74)*(1-FOG*.5)*cloudK,0,1);
     g.drawImage(clouds[i%3],x,(10+(i*67%150))*S,440*sc,200*sc)}
   g.globalAlpha=1;
-  const A=mid.amp*(.7+.6*vn1(X*.0002+3));
-  hills(.02,y0,95*S*A,.6);
-  hills(.06,y0+14*S,50*S*A,.38,.25);
+  hills(.06,y0+12*S,66*S,.42,.16);
   if(mid.w>.02&&QL>=1)mirrorSnapshot(y0);
   const c=H*.103125;
   groundPrep(y0,c);
   collectTrees();
+  if(hasGlow)emiBegin();
   let vi=0;
   for(let k=0;k<NBANDS;k++){
+    if(hasGlow)emiEraseBand(GG[k]);
     drawBand(GG[k],y0);
     const A2=treeBk[k];
-    for(let n=0;n<A2.length;n+=7){g.globalAlpha=A2[n+6];drawTree(A2[n],A2[n+1],A2[n+2],A2[n+3],A2[n+4],A2[n+5])}
+    for(let n=0;n<A2.length;n+=7){
+      g.globalAlpha=A2[n+6];
+      drawTree(A2[n],A2[n+1],A2[n+2],A2[n+3],A2[n+4],A2[n+5]);
+      if(hasGlow)emiEraseTree(A2[n],A2[n+1],A2[n+2],A2[n+3],A2[n+4],A2[n+5]);
+    }
     g.globalAlpha=1;
+    if(hasGlow)emiAddGlow(k);
     if(FOG>.04&&QL>=1)while(vi<3&&GD[k+1]>=VEILP[vi]){fogVeil(y0,GY[k+1],FOG*VEILA[vi]);vi++}}
   fogBands(y0,mid);
   sleepers(y0,c);
-  precipitation(mid,rain);
-  g.fillStyle=`rgba(4,8,34,${clamp(1-(1-mid.dim)*(1-NT*.66),0,1)})`;g.fillRect(-24,-24,W+48,H+48);
+  TW.render(g,WS,WENV,'scene');
+  const dimK=clamp(WS.k.storm*.18+WS.k.dust*.10,0,.3);
+  g.fillStyle=`rgba(4,8,34,${clamp(1-(1-mid.dim)*(1-NT*.66)+dimK*(1-NT*.4),0,1)})`;
+  g.fillRect(-24,-24,W+48,H+48);
   g.globalCompositeOperation='multiply';
   const w=Math.min(1,mid.warm+TWL*.6);
   g.fillStyle=`rgb(255,${255-w*80|0},${255-w*150|0})`;g.fillRect(-24,-24,W+48,H+48);
   g.globalCompositeOperation='source-over';
-  bioGlow(mid)}
+  if(hasGlow)emiComposite();
+  TW.render(g,WS,WENV,'emissive')}
 
 /* ═══════════════ 9. РАМА ═══════════════ */
 function buildOverlay(){
@@ -1261,15 +1332,14 @@ function windAt(x,y,tt,base,turb){
   const u=(x-win.x)/win.w,v=(y-win.y)/win.h;
   const gust=.80+.26*Math.sin(tt*.61+1.1)+.13*Math.sin(tt*1.73);
   const cellN=n2(u*3.4+tt*.10,v*2.6-tt*.07),spatial=1-turb*.62+turb*1.24*cellN,lead=.82+.42*u;
-  const mag=-base*gust*spatial*lead,swirl=n2(u*4.7+17.3-tt*.13,v*3.4+5.9+tt*.09)-.46;
+  const mag=-base*gust*spatial*lead+WS.wind*base*.35;
+  const swirl=n2(u*4.7+17.3-tt*.13,v*3.4+5.9+tt*.09)-.46;
   return[mag,base*(swirl*.62*turb+(.5-u)*.16*turb+.05)]}
 const glassGrip=(x,y)=>.70+.62*n2(x*.0135+3.1,y*.0135+7.7);
-function updateDrops(dt,rain){
-  const mid=midPal();
+function updateDrops(dt,wet){
   const sizeK=P.size/100,densK=P.dens/100,turb=P.turb/100,gripK=P.grip/100;
   const dry=P.dry/10,wn=spd/220,base=spd*2.35*S;
   const maxDrops=Math.round(clamp(win.w*win.h/(6200*S*S)*densK*[.45,.6,.8,1][QL],24,320));
-  const wet=clamp(rain+(P.snowOn?(mid.snow||0):0)*.28,0,1);
   if(wet>.015){
     const rate=(5+95*wet)*densK*(.55+.75*wn);
     let n=rate*dt,guard=0;
@@ -1436,7 +1506,7 @@ function wipeGlass(){
   drops.length=0;orphans.length=0}
 function clearGlass(){drops.length=0;orphans.length=0}
 
-/* ═══════════════ 11. ЗВУК ВАГОНА ═══════════════ */
+/* ═══════════════ 11. ЗВУК ═══════════════ */
 let AC=null,NB=null,gRumble=null,gRain=null,gWind=null,fWind=null,master=null;
 function initAudio(){
   if(AC)return;
@@ -1453,14 +1523,15 @@ function initAudio(){
     s.connect(f);f.connect(gn);gn.connect(master);s.start();return{gn,f}};
   gRumble=src('lowpass',300).gn;gRain=src('highpass',1500).gn;
   const w=src('bandpass',700,1.1);gWind=w.gn;fWind=w.f}
-function audioTick(rain){
+function audioTick(wet){
   if(!AC||!master||(fc%6)!==0)return;
   const t=AC.currentTime,wn=spd/220;
   master.gain.setTargetAtTime(soundOn&&!paused?1:0,t,.12);
   gRumble.gain.setTargetAtTime(Math.min(.5,spd/260),t,.3);
-  gRain.gain.setTargetAtTime(rain*.10*(.4+.6*wn),t,.4);
-  gWind.gain.setTargetAtTime(wn*wn*.075,t,.4);
-  fWind.frequency.setTargetAtTime(420+wn*900,t,.4)}
+  gRain.gain.setTargetAtTime(wet*.10*(.4+.6*wn),t,.4);
+  const wk=WS.k.dust*.5+WS.k.snow*.25+WS.k.storm*.6;
+  gWind.gain.setTargetAtTime((wn*wn*.075+wk*.05),t,.4);
+  fWind.frequency.setTargetAtTime(420+wn*900+wk*500,t,.4)}
 function clack(){
   if(!AC||!soundOn||paused||!NB)return;
   const k=Math.min(1,spd/120);
@@ -1471,6 +1542,15 @@ function clack(){
     gn.gain.setValueAtTime(.32*k*(i?.7:1),t0);
     gn.gain.exponentialRampToValueAtTime(.001,t0+.12);
     s.connect(f);f.connect(gn);gn.connect(master);s.start(t0,Math.random(),.15)})}
+function thunder(){
+  if(!AC||!soundOn||paused||!NB)return;
+  const s=AC.createBufferSource();s.buffer=NB;s.loop=true;
+  const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=210;f.Q.value=.6;
+  const gn=AC.createGain(),t0=AC.currentTime+.14+Math.random()*.55;
+  gn.gain.setValueAtTime(.0001,t0);
+  gn.gain.linearRampToValueAtTime(.46,t0+.07);
+  gn.gain.exponentialRampToValueAtTime(.0008,t0+1.7);
+  s.connect(f);f.connect(gn);gn.connect(master);s.start(t0,Math.random());s.stop(t0+1.8)}
 
 /* ═══════════════ 12. ПЛЕЕР ═══════════════ */
 const AU={ctx:null,el:new Audio(),gain:null};
@@ -1688,17 +1768,23 @@ function resize(){
   flip=mk(refW,refH);flipX=flip.getContext('2d');
   filmC=mk(refW,refH);filmX=filmC.getContext('2d');
   lensC=mk(refW,refH);lensX=lensC.getContext('2d');
+  emiW=Math.max(2,Math.round(W*ES));emiH=Math.max(2,Math.round(H*ES));
+  emiC=mk(emiW,emiH);emiX=emiC.getContext('2d');
   mirW=Math.max(64,Math.round(W/4));mirH=Math.max(24,Math.round(H*.43/4));
   mirC=mk(mirW,mirH);mirX=mirC.getContext('2d');mirScale=mirH/(H*.57);
   bandC=mk(W,BANDH);bandX=bandC.getContext('2d');mirReady=false;
   gridInit();railEdges();waveResize()}
 addEventListener('resize',()=>{needResize=true});
 if(window.ResizeObserver)new ResizeObserver(()=>{needResize=true}).observe(stage);
+/* точное время: 0 мин = 00:00, 360 = 06:00, 720 = 12:00, 1080 = 18:00 */
 function todStep(dt){
-  if(todTarget>=0){
-    const d=((todTarget-phase)%1+1)%1;
-    phase=d>.003?(phase+Math.min(d,dt*.06))%1:todTarget;
-  }else phase=(phase+dt/420)%1;
+  if(P.autoTime){
+    phase=(phase+dt/420)%1;
+    P.clock=phase*1440;
+  }else{
+    const target=(P.clock/1440)%1,d=((target-phase)%1+1)%1;
+    phase=d>.0008?(phase+Math.min(d,dt*.12))%1:target;
+  }
   const e=Math.sin(TAU*(phase-.25)),DL=smooth(-.12,.3,e);
   NT=1-DL;TWL=Math.max(0,1-Math.abs(e)/.3)}
 const QK=[.35,.55,.8,1];
@@ -1721,6 +1807,7 @@ function applyQualityMode(v){
   if(v<=-1||v===3){QL=3;qScale=v===3?1.4:1}
   else if(v===2){QL=2;qScale=.75}else{QL=0;qScale=.5}
   needResize=true}
+let lastShownMin=-1;
 function frame(now){
   requestAnimationFrame(frame);
   if(needResize)resize();
@@ -1744,14 +1831,28 @@ function frame(now){
   else if(idleHide){idleHide=false;applyChrome()}
   pl=[];for(let i=0;i<cols;i++)pl.push(palAt(X+(i*48-W/2)*.7));
   MID=palAt(X);
-  const mid=midPal(),rain=P.rainOn?clamp(P.rain/100+(mid.rain||0)*.30,0,1):0;
+  const mid=midPal();
+  /* контекст кадра для модуля погоды */
+  WENV.W=W;WENV.H=H;WENV.S=S;WENV.T=T;WENV.X=X;WENV.spd=spd;WENV.QK=QK[QL];
+  WENV.NT=NT;WENV.glowC=mid.glowC||null;WENV.wind=P.wind/100;
+  WENV.dry=clamp(1-(mid.w||0)-(mid.fog||0),0,1);
+  for(const k in WENV.bio)delete WENV.bio[k];
+  for(const k in WBIO)WENV.bio[WBIO[k]]=mid[k]||0;
+  if(!P.wxAuto)WTYPE.forEach(t=>WS.tg[t.id]=P['w_'+t.id]/100);
+  WS.auto=P.wxAuto;
+  if(!paused)TW.step(WS,dt,WENV);
+  if(WS.thunder){WS.thunder=false;thunder()}
+  WENV.wet=TW.wetness(WS,WENV);
+  FOG=clamp(mid.fog+(P.fog/100)*(1-mid.fog)*.9
+    +WS.k.dust*.22+WS.k.steam*.18+WS.k.snow*.10+WENV.wet*.05,0,1);
+  WENV.FOG=FOG;
   audioStep();
   if(dirty||!ov)buildOverlay();
   preloadTints();
   const k=Math.min(1,spd/60),shake=P.shake?1:0;
   const dy=shake*((Math.sin(T*37)+Math.sin(T*23.3+1))*.5*(.15+k*1.1)+bump);
   const dx=shake*(Math.sin(T*29)*.5*k);
-  g.save();g.translate(dx,dy);scene(rain);g.restore();
+  g.save();g.translate(dx,dy);scene();g.restore();
   if(!P.gdrops){if(drops.length||orphans.length)clearGlass()}
   else{
     if(drops.length||orphans.length){
@@ -1760,7 +1861,7 @@ function frame(now){
         flipX.setTransform(1,0,0,-1,0,refH);
         flipX.clearRect(0,0,refW,refH);flipX.drawImage(refr,0,0);
         flipX.setTransform(1,0,0,1,0,0)}}
-    if(!paused)updateDrops(dt,rain);
+    if(!paused)updateDrops(dt,WENV.wet);
   }
   let films=0;
   if(P.gdrops&&(drops.length||orphans.length)){
@@ -1769,23 +1870,39 @@ function frame(now){
     drawDrops();g.restore()}
   g.drawImage(ov,0,0,W,H);
   glassGlare();drawWave();
+  const shownMin=Math.floor(((P.clock%1440)+1440)%1440);
+  if(shownMin!==lastShownMin){lastShownMin=shownMin;syncClockUI()}
   if((fc&15)===0){
     $('#teWind').textContent=(spd/3.6).toFixed(0)+' м/с';
     $('#teDrops').textContent=drops.length;
     $('#teTrails').textContent=films;
     $('#teFps').textContent=Math.round(clamp(fps,0,144))+' · '+cv.width+'×'+cv.height+' · Q'+QL;
+    let active=0;WTYPE.forEach(t=>{if(WS.k[t.id]+(WENV.bio[t.id]||0)>.05)active++});
+    $('#teWx').textContent=active;
+    const wl=TW.label(WS,WENV);
+    const wn=$('#wxNow');if(wn.textContent!==wl)wn.textContent=wl;
+    const wc=$('#wxChip');if(wc.textContent!==wl.toLowerCase())wc.textContent=wl.toLowerCase();
     const ba=biomeAt(X+W*.4);
     const nm=ba[2]<.05?BIO[ba[0]].n:ba[2]>.95?BIO[ba[1]].n:BIO[ba[0]].n+' → '+BIO[ba[1]].n;
     const chip=$('#biomeChip');if(chip.textContent!==nm)chip.textContent=nm;
     const rn=P.rprof>=0?RNAMES[P.rprof]:(ba[2]>.5?BIO[ba[1]].relief:BIO[ba[0]].relief);
     const rc=$('#reliefChip'),rt='рельеф · '+(RLBL[rn]||rn)+(P.rprof>=0?' · фикс':'');
-    if(rc.textContent!==rt)rc.textContent=rt}
+    if(rc.textContent!==rt)rc.textContent=rt;
+    if(P.wxAuto){WTYPE.forEach(t=>{P['w_'+t.id]=Math.round(WS.k[t.id]*100)});syncWxSliders()}
+  }
   if((fc&7)===0)updateTimeUI();
   if(AU.el&&!AU.el.paused&&(fc&127)===0)writeState(true);
-  audioTick(rain)}
+  audioTick(WENV.wet)}
 
 /* ═══════════════ 14. UI ═══════════════ */
 const rail=$('#rail'),consoleEl=$('#console');
+/* слайдеры осадков строятся из weather.js — новый тип появляется в панели сам */
+WTYPE.forEach(t=>{
+  const d=document.createElement('div');d.className='ctl';
+  d.innerHTML='<div class="lab"><span>'+t.label+'</span><span class="val" id="vW_'+t.id+'">'+t.def+' %</span></div>'+
+    '<input type="range" class="cool" id="rW_'+t.id+'" min="0" max="100" step="1" value="'+t.def+'" aria-label="'+t.label+'">';
+  $('#modPrecip').appendChild(d);
+});
 function railEdges(){
   const more=rail.scrollWidth-rail.clientWidth;
   consoleEl.classList.toggle('more-r',more>4&&rail.scrollLeft<more-4);
@@ -1825,12 +1942,12 @@ function paint(el){const min=+el.min,max=+el.max;
   el.style.setProperty('--p',((el.value-min)/(max-min)*100).toFixed(2)+'%')}
 const binds=[
   ['rSpeed','speed','vSpeed',v=>v+' км/ч'],
-  ['rRain','rain','vRain',v=>v+' %'],
   ['rDens','dens','vDens',v=>v+' %'],
   ['rTurb','turb','vTurb',v=>v+' %'],
   ['rGrip','grip','vGrip',v=>v+' %'],
   ['rFog','fog','vFog',v=>v+' %'],
   ['rGlit','glit','vGlit',v=>v+' %'],
+  ['rWind','wind','vWind',v=>(v>0?'+':'')+v],
   ['rRelief','relief','vRelief',v=>v+' %'],
   ['rLayers','layers','vLayers',v=>v+' %'],
   ['rSize','size','vSize',v=>v+' %'],
@@ -1839,34 +1956,86 @@ const binds=[
   ['rTW','tw','vTW',v=>v+' %'],
   ['rTR','tr','vTR',v=>v+' %'],
   ['rTG','tg','vTG',v=>v+' %'],
-  ['rVol','vol','vVol',v=>v+' %']
+  ['rVol','vol','vVol',v=>v+' %'],
+  ['rClock','clock','vClock',v=>hhmm(v)]
 ];
+WTYPE.forEach(t=>binds.push(['rW_'+t.id,'w_'+t.id,'vW_'+t.id,v=>v+' %']));
 binds.forEach(b=>{
-  const el=$('#'+b[0]),o=$('#'+b[2]);
-  const upd=()=>{P[b[1]]=+el.value;o.textContent=b[3](+el.value);paint(el);saveState()};
+  const el=$('#'+b[0]),o=$('#'+b[2]);if(!el||!o)return;
+  const upd=()=>{P[b[1]]=+el.value;o.textContent=b[3](+el.value);paint(el);
+    if(b[1]==='clock'){stopAutoTime();syncClockUI()}
+    if(b[1].indexOf('w_')===0){stopWxAuto();P.wx=-1;selWx.value='-1'}
+    saveState()};
   el.addEventListener('input',upd);
 });
-const selLoc=$('#selLoc'),selTod=$('#selTod'),selQ=$('#selQ'),selRelief=$('#selRelief');
+function hhmm(m){m=((Math.round(m)%1440)+1440)%1440;
+  return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+const selLoc=$('#selLoc'),selQ=$('#selQ'),selRelief=$('#selRelief'),selWx=$('#selWx'),
+      selHour=$('#selHour'),selMin=$('#selMin');
+selHour.innerHTML=Array.from({length:24},(_,i)=>`<option value="${i}">${String(i).padStart(2,'0')}</option>`).join('');
+selMin.innerHTML=Array.from({length:60},(_,i)=>`<option value="${i}">${String(i).padStart(2,'0')}</option>`).join('');
+selWx.innerHTML='<option value="-1">Погода: вручную</option>'+
+  WPRESET.map((p,i)=>`<option value="${i}">${p.label}</option>`).join('');
+function stopAutoTime(){if(P.autoTime){P.autoTime=0;$('#tAutoTime').classList.remove('on')}}
+function stopWxAuto(){if(P.wxAuto){P.wxAuto=0;WS.auto=0;$('#tWxAuto').classList.remove('on')}}
+function syncClockUI(){
+  const m=((P.clock%1440)+1440)%1440,hh=Math.floor(m/60),mm=Math.floor(m%60);
+  if(+selHour.value!==hh)selHour.value=String(hh);
+  if(+selMin.value!==mm)selMin.value=String(mm);
+  const rc=$('#rClock');if(+rc.value!==Math.round(m)){rc.value=Math.round(m);paint(rc)}
+  const s=hhmm(m);
+  $('#vClock').textContent=s;$('#clockChip').textContent=s;
+}
+function syncWxSliders(){
+  WTYPE.forEach(t=>{
+    const el=$('#rW_'+t.id),o=$('#vW_'+t.id);if(!el)return;
+    const v=Math.round(P['w_'+t.id]);
+    if(+el.value!==v){el.value=v;paint(el);o.textContent=v+' %'}
+  });
+}
+function setClock(min){
+  stopAutoTime();
+  P.clock=((Math.round(min)%1440)+1440)%1440;
+  lastShownMin=-1;syncClockUI();saveState();
+}
+selHour.addEventListener('change',()=>{setClock(+selHour.value*60+Math.floor(P.clock%60));selHour.blur()});
+selMin.addEventListener('change',()=>{setClock(Math.floor(P.clock/60)*60+ +selMin.value);selMin.blur()});
+document.querySelectorAll('[data-clock]').forEach(b=>
+  b.addEventListener('click',()=>{setClock(+b.dataset.clock);note('время '+hhmm(+b.dataset.clock))}));
+function applyWxPreset(v,silent){
+  const p=WPRESET[v];if(!p)return;
+  stopWxAuto();
+  WTYPE.forEach(t=>{P['w_'+t.id]=p.k[t.id]||0});
+  syncWxSliders();
+  if(!silent)note('погода: '+p.label);
+}
+selWx.addEventListener('change',()=>{P.wx=+selWx.value;
+  if(P.wx>=0)applyWxPreset(P.wx);selWx.blur();saveState()});
 function syncUI(){
-  binds.forEach(b=>{const el=$('#'+b[0]);el.value=P[b[1]];$('#'+b[2]).textContent=b[3](P[b[1]]);paint(el)});
+  binds.forEach(b=>{const el=$('#'+b[0]),o=$('#'+b[2]);if(!el||!o)return;
+    el.value=P[b[1]];o.textContent=b[3](P[b[1]]);paint(el)});
   $('#tShake').classList.toggle('on',!!P.shake);
   $('#tTrail').classList.toggle('on',!!P.trail);
   $('#tAuto').classList.toggle('on',!!P.auto);
-  $('#tRainOn').classList.toggle('on',!!P.rainOn);
-  $('#tSnowOn').classList.toggle('on',!!P.snowOn);
   $('#tDrops').classList.toggle('on',!!P.gdrops);
-  selLoc.value=String(P.loc);selTod.value=String(P.tod);
-  selQ.value=String(qMode);selRelief.value=String(P.rprof);
-  syncPlayerModes();
+  $('#tAutoTime').classList.toggle('on',!!P.autoTime);
+  $('#tWxAuto').classList.toggle('on',!!P.wxAuto);
+  selLoc.value=String(P.loc);selQ.value=String(qMode);
+  selRelief.value=String(P.rprof);selWx.value=String(P.wx);
+  syncClockUI();syncPlayerModes();
 }
 const tog=(id,key)=>$(id).addEventListener('click',()=>{
   P[key]=P[key]?0:1;$(id).classList.toggle('on',!!P[key]);
   if(key==='auto'){lastAct=performance.now();if(!P.auto&&idleHide){idleHide=false;applyChrome()}}
   if(key==='gdrops'&&!P.gdrops)clearGlass();
+  if(key==='autoTime'){if(!P.autoTime)P.clock=Math.round(phase*1440);lastShownMin=-1;syncClockUI();
+    note(P.autoTime?'время пошло':'время остановлено')}
+  if(key==='wxAuto'){WS.auto=P.wxAuto;if(P.wxAuto){P.wx=-1;selWx.value='-1';WS.timer=2}
+    note(P.wxAuto?'динамика погоды включена':'погода зафиксирована')}
   saveState();
 });
-tog('#tShake','shake');tog('#tTrail','trail');tog('#tAuto','auto');
-tog('#tRainOn','rainOn');tog('#tSnowOn','snowOn');tog('#tDrops','gdrops');
+tog('#tShake','shake');tog('#tTrail','trail');tog('#tAuto','auto');tog('#tDrops','gdrops');
+tog('#tAutoTime','autoTime');tog('#tWxAuto','wxAuto');
 $('#bPlay').addEventListener('click',plPlayPause);
 $('#bNext').addEventListener('click',()=>plNext(false));
 $('#bPrev').addEventListener('click',plPrev);
@@ -1890,7 +2059,6 @@ waveCv.addEventListener('pointermove',e=>{if(scrub)seekEv(e)});
 selLoc.innerHTML='<option value="-1">Локация: авто</option>'+BIO.map((b,i)=>`<option value="${i}">${b.n}</option>`).join('');
 selLoc.addEventListener('change',()=>{P.loc=+selLoc.value;setLoc(P.loc);selLoc.blur();saveState();
   note(P.loc>=0?('локация: '+BIO[P.loc].n):'локация: авто')});
-selTod.addEventListener('change',()=>{P.tod=+selTod.value;todTarget=P.tod;selTod.blur();saveState()});
 selQ.addEventListener('change',()=>{applyQualityMode(+selQ.value);selQ.blur();saveState()});
 selRelief.innerHTML='<option value="-1">Рельеф: по биому</option>'+
   RNAMES.map((r,i)=>`<option value="${i}">${RLBL[r]||r}</option>`).join('');
@@ -1923,16 +2091,17 @@ $('#bFull').addEventListener('click',()=>{
 $('#bWipe').addEventListener('click',wipeGlass);
 $('#bShot').addEventListener('click',()=>{
   try{const a=document.createElement('a');
-    a.download='train-window-'+Date.now()+'.png';a.href=cv.toDataURL('image/png');a.click()}catch(e){}
+    a.download='train-window-'+hhmm(P.clock).replace(':','-')+'-'+Date.now()+'.png';
+    a.href=cv.toDataURL('image/png');a.click()}catch(e){}
 });
 $('#bReset').addEventListener('click',()=>{
-  Object.assign(P,DEF);todTarget=P.tod;setLoc(P.loc);applyQualityMode(-1);
+  Object.assign(P,DEF);setLoc(P.loc);applyQualityMode(-1);
+  WTYPE.forEach(t=>WS.tg[t.id]=t.def/100);
   syncUI();wipeGlass();spd=P.speed;
   immersed=false;idleHide=false;applyChrome();saveState();note('настройки сброшены');
 });
 $('#bRand').addEventListener('click',()=>{
   P.speed=Math.round(Math.random()*220);
-  P.rain=Math.round(20+Math.random()*80);
   P.dens=Math.round(50+Math.random()*110);
   P.turb=Math.round(25+Math.random()*75);
   P.grip=Math.round(55+Math.random()*130);
@@ -1946,9 +2115,13 @@ $('#bRand').addEventListener('click',()=>{
   P.glit=Math.round(40+Math.random()*60);
   P.relief=Math.round(40+Math.random()*160);
   P.layers=Math.round(30+Math.random()*170);
+  P.wind=Math.round((Math.random()*2-1)*80);
   P.loc=Math.floor(Math.random()*BIO.length);
-  P.tod=[-1,0,.27,.5,.74][Math.floor(Math.random()*5)];
-  todTarget=P.tod;setLoc(P.loc);syncUI();saveState();
+  P.clock=Math.floor(Math.random()*1440);P.autoTime=0;
+  P.wx=WPRESET.length?Math.floor(Math.random()*WPRESET.length):-1;
+  if(P.wx>=0)applyWxPreset(P.wx,true);
+  setLoc(P.loc);lastShownMin=-1;syncUI();saveState();
+  note('случайная сцена · '+hhmm(P.clock));
 });
 let forgetArm=0,forgetT=0;
 $('#bForget').addEventListener('click',()=>{
@@ -1960,11 +2133,10 @@ $('#bForget').addEventListener('click',()=>{
     return;
   }
   forgetArm=0;clearTimeout(forgetT);b.textContent='🧹 Память';b.classList.remove('on');
-  try{localStorage.removeItem(LS)}catch(e){}
   plClear();
-  Object.assign(P,DEF);todTarget=P.tod;setLoc(P.loc);applyQualityMode(-1);
+  Object.assign(P,DEF);setLoc(P.loc);applyQualityMode(-1);
   PL.mode='all';PL.shuffle=false;syncUI();wipeGlass();spd=P.speed;
-  try{localStorage.removeItem(LS)}catch(e){}
+  try{localStorage.removeItem(LS);localStorage.removeItem('trainWindow.v1')}catch(e){}
   updateMem();note('память очищена');
 });
 
@@ -1999,15 +2171,17 @@ const SAVED=loadState();
 clampParams();
 resize();
 if(SAVED&&typeof SAVED.qMode==='number'&&[-1,0,2,3].includes(SAVED.qMode))applyQualityMode(SAVED.qMode);
-todTarget=P.tod;
+phase=(P.clock/1440)%1;
+WS.auto=P.wxAuto;
+WTYPE.forEach(t=>{WS.k[t.id]=P['w_'+t.id]/100;WS.tg[t.id]=WS.k[t.id]});
 setLoc(P.loc);
 pl=[];for(let i=0;i<cols;i++)pl.push(palAt(X+(i*48-W/2)*.7));
 MID=palAt(X);
-setReliefProfiles();
+updateReliefMode();
 buildOverlay();
-if(P.gdrops){
-  const wet=clamp(P.rain/100,0,1);
-  const n=Math.round(clamp(win.w*win.h/(9000*S*S),20,150)*wet);
+WENV.wet=TW.wetness(WS,WENV);
+if(P.gdrops&&WENV.wet>.02){
+  const n=Math.round(clamp(win.w*win.h/(9000*S*S),20,150)*WENV.wet);
   for(let i=0;i<n;i++){
     const big=Math.random()<.12;
     const r=(big?3.4+Math.random()*3:.7+Math.pow(Math.random(),2.2)*3.2)*S*(P.size/100);
@@ -2020,7 +2194,7 @@ if(SAVED&&SAVED.soundOn===false){
 $('#teBio').textContent=BIO.length;
 syncUI();applyChrome();railEdges();waveResize();plRender();updateMem();updateTimeUI();
 restorePlaylist(SAVED);
-if(!window.TrainBiomes)note('biomes.js не найден — резервный биом');
+if(!window.TrainBiomes||!window.TrainWeather)note('не все модули найдены — резервный режим');
 requestAnimationFrame(frame);
 })();
 </script>
