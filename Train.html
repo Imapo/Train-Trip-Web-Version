@@ -27,11 +27,11 @@ body{display:flex;flex-direction:column;height:100dvh}
   background:linear-gradient(180deg,rgba(6,10,17,.82),rgba(6,10,17,0));transition:background .4s}
 #biomeChip{margin-left:2px;font-size:11px;letter-spacing:.08em;color:var(--muted);
   background:rgba(12,19,30,.62);border:1px solid rgba(79,214,232,.20);border-radius:20px;padding:4px 11px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:30vw;transition:opacity .4s}
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:28vw;transition:opacity .4s}
 #clockChip{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;letter-spacing:.08em;
   color:var(--amber-hi);background:rgba(240,168,60,.12);border:1px solid rgba(240,168,60,.34);
   border-radius:20px;padding:3px 11px;text-shadow:0 0 12px rgba(240,168,60,.4);transition:opacity .4s}
-#reliefChip,#wxChip{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--rain);
+#reliefChip,#wxChip,#skyChip{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--rain);
   background:rgba(79,214,232,.10);border:1px solid rgba(79,214,232,.28);border-radius:20px;padding:4px 10px;
   white-space:nowrap;transition:opacity .4s}
 #hud .sp{flex:1}
@@ -73,7 +73,8 @@ body.chrome-hidden #restore{opacity:.26;pointer-events:auto;transform:translateX
 body.chrome-hidden #restore:hover{opacity:1;border-color:var(--amber);background:rgba(24,34,51,.92);
   transform:translateX(-50%) translateY(-3px)}
 body.chrome-hidden #hud{background:linear-gradient(180deg,rgba(6,10,17,.3),rgba(6,10,17,0))}
-body.chrome-hidden #biomeChip,body.chrome-hidden #reliefChip,body.chrome-hidden #wxChip,body.chrome-hidden #clockChip{opacity:0}
+body.chrome-hidden #biomeChip,body.chrome-hidden #reliefChip,body.chrome-hidden #wxChip,
+body.chrome-hidden #skyChip,body.chrome-hidden #clockChip{opacity:0}
 body.chrome-hidden .hbtn{opacity:.3}
 body.chrome-hidden .hbtn:hover{opacity:1}
 body.chrome-hidden #hint{opacity:0}
@@ -160,6 +161,10 @@ option{background:#141d2b;color:#ece6da}
 .wxnow{font-size:10px;letter-spacing:.08em;color:var(--rain);background:rgba(79,214,232,.08);
   border:1px solid rgba(79,214,232,.24);border-radius:8px;padding:5px 9px;width:150px;text-align:center;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skymeter{width:150px;height:7px;border-radius:5px;background:#1a2434;border:1px solid rgba(0,0,0,.5);
+  overflow:hidden;position:relative}
+.skymeter i{position:absolute;inset:0 auto 0 0;display:block;border-radius:5px;
+  background:linear-gradient(90deg,#4fd6e8,#93a7c1 55%,#3b4258);transition:width .3s linear}
 .tbtns{display:grid;grid-template-columns:1fr 1fr;gap:5px;width:150px}
 .tbtns .pbtn{padding:5px 6px;font-size:10px;justify-content:center}
 
@@ -235,7 +240,7 @@ option{background:#141d2b;color:#ece6da}
   :root{--panel-h:204px}
   .mod{padding:2px 11px 0}
   #hint{display:none}
-  #reliefChip,#wxChip{display:none}
+  #reliefChip,#wxChip,#skyChip{display:none}
 }
 @media (max-width:520px){
   .hbtn span.txt{display:none}
@@ -254,6 +259,7 @@ option{background:#141d2b;color:#ece6da}
     <div id="biomeChip">—</div>
     <div id="clockChip">17:40</div>
     <div id="wxChip">ясно</div>
+    <div id="skyChip">небо 10%</div>
     <div id="reliefChip">рельеф</div>
     <div class="sp"></div>
     <button class="hbtn on" id="bSound" title="Звук вкл/выкл (S)"><span class="dot"></span><span class="txt">Звук</span></button>
@@ -368,6 +374,34 @@ option{background:#141d2b;color:#ece6da}
       </div>
     </div>
 
+    <div class="mod" id="modSky">
+      <div class="mtitle">Небо</div>
+      <div class="ctl">
+        <div class="lab"><span>Облачность</span><span class="val" id="vCover">10 %</span></div>
+        <div class="skymeter"><i id="skyBar" style="width:10%"></i></div>
+      </div>
+      <div class="ctl">
+        <div class="lab"><span>Плотность туч</span><span class="val" id="vCloud">100 %</span></div>
+        <input type="range" class="cool" id="rCloud" min="0" max="180" step="1" value="100" aria-label="Плотность облаков">
+      </div>
+      <div class="ctl">
+        <div class="lab"><span>Скорость туч</span><span class="val" id="vCloudSpd">100 %</span></div>
+        <input type="range" class="cool" id="rCloudSpd" min="0" max="250" step="1" value="100" aria-label="Скорость облаков">
+      </div>
+      <div class="ctl">
+        <div class="lab"><span>Тяжесть неба</span><span class="val" id="vHeavy">100 %</span></div>
+        <input type="range" id="rHeavy" min="0" max="180" step="1" value="100" aria-label="Тяжесть облаков">
+      </div>
+      <div class="ctl">
+        <div class="lab"><span>Параллакс слоёв</span><span class="val" id="vPar">100 %</span></div>
+        <input type="range" class="cool" id="rPar" min="0" max="220" step="1" value="100" aria-label="Параллакс облачных слоёв">
+      </div>
+      <div class="ctl">
+        <div class="lab"><span>Разнообразие</span><span class="val" id="vVar">100 %</span></div>
+        <input type="range" class="vio" id="rVar" min="40" max="170" step="1" value="100" aria-label="Разброс размеров облаков">
+      </div>
+    </div>
+
     <div class="mod green" id="modPrecip">
       <div class="mtitle">Осадки</div>
     </div>
@@ -438,6 +472,7 @@ option{background:#141d2b;color:#ece6da}
         <span class="k">Кадры</span><span class="v g" id="teFps">60</span>
         <span class="k">Биомов</span><span class="v c" id="teBio">0</span>
         <span class="k">Осадков</span><span class="v c" id="teWx">0</span>
+        <span class="k">Туч</span><span class="v v" id="teCloud">0</span>
         <span class="k">Память</span><span class="v v" id="teMem">—</span>
       </div>
     </div>
@@ -462,6 +497,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const hs=n=>{n=Math.sin(n*127.1)*43758.5453;return n-Math.floor(n)};
+const srng=s=>{let q=(s>>>0)||1;return()=>((q=(q*1664525+1013904223)>>>0)/4294967296)};
 const vn1=x=>{const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return hs(i)*(1-u)+hs(i+1)*u};
 const n2=(x,y)=>{
   const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j;
@@ -496,7 +532,8 @@ const TW=window.TrainWeather||{
   types:[{id:'rain',label:'Дождь',def:55,phase:'scene',draw:()=>{}}],
   presets:[],bioMap:{rain:'rain'},
   create:()=>({k:{rain:.55},tg:{rain:.55},auto:0,wind:0,flash:0,thunder:false,name:'—'}),
-  step:()=>{},render:()=>{},wetness:()=>.5,label:()=>'—'
+  step:()=>{},render:()=>{},wetness:()=>.5,label:()=>'—',
+  skyTarget:()=>({cover:.3,dark:.2,tower:0,gray:0,warm:0})
 };
 const PLANTS=TB.plants, BIO=TB.biomes, PROF=TB.relief, RNAMES=TB.reliefNames||Object.keys(PROF);
 const PID={};PLANTS.forEach((p,i)=>PID[p.id]=i);
@@ -511,12 +548,13 @@ const WTYPE=TW.types, WPRESET=TW.presets, WBIO=TW.bioMap;
 const DEF={speed:90,dens:100,turb:58,grip:100,size:100,refr:65,
            dry:22,tw:85,tr:55,tg:55,shake:1,trail:1,auto:0,gdrops:1,
            vol:80,fog:30,glit:70,relief:100,layers:100,rprof:-1,
-           clock:1060,autoTime:0,wind:20,wx:-1,wxAuto:0};
+           clock:1060,autoTime:0,wind:20,wx:-1,wxAuto:0,
+           cloud:100,cloudSpd:100,heavy:100,par:100,var:100};
 WTYPE.forEach(t=>DEF['w_'+t.id]=t.def);
 const P={...DEF};
 let paused=false,soundOn=true,immersed=false,idleHide=false,lastAct=performance.now();
 const WS=TW.create();
-const WENV={W:0,H:0,S:1,T:0,X:0,spd:0,QK:1,FOG:0,NT:0,wind:.2,bio:{},glowC:null,dry:0};
+const WENV={W:0,H:0,S:1,T:0,X:0,spd:0,QK:1,FOG:0,NT:0,wind:.2,bio:{},glowC:null,dry:0,wet:0};
 
 /* ═══════════════ 2.5 ПАМЯТЬ ═══════════════ */
 const LS='trainWindow.v2';
@@ -660,7 +698,7 @@ let fps=60,lensCap=130,filmBudget=70,filmRefract=true;
 const midPal=()=>MID||pl[cols>>1]||pl[0]||BIO[0];
 const NIGHT_INK=[8,11,22];
 
-/* ═══ РЕЛЬЕФ — СТАТИЧНОЕ ПОЛЕ В МИРОВЫХ КООРДИНАТАХ ═══ */
+/* ═══ РЕЛЬЕФ ═══ */
 function samplePair(a,b,t,u){
   const v=a.h(u);
   if(t<.002||b===a)return clamp(v,0,1);
@@ -752,16 +790,320 @@ const patSalt=g.createPattern(saltTile,'repeat');
 function flTex(pt,p,y,hh,a,sc){g.save();g.globalAlpha=a;const o=(X*p)%(256*sc);
   g.translate(-o,y);g.scale(sc,sc);g.fillStyle=pt;g.fillRect(0,0,(W+o)/sc+256,hh/sc);g.restore()}
 
-const clouds=[0,1,2].map(k=>{const c=mk(440,200),x=c.getContext('2d');
-  for(let i=0;i<26;i++){
-    const cx=80+hs(i+k*9)*280,cy=112+(hs(i*2+k*5)-.5)*34-Math.sin((cx-80)/280*Math.PI)*20;
-    const r=22+hs(i*3+k)*34,gr=x.createRadialGradient(cx,cy-r*.2,r*.1,cx,cy,r);
-    gr.addColorStop(0,'rgba(255,255,255,.85)');gr.addColorStop(.6,'rgba(255,255,255,.35)');gr.addColorStop(1,'rgba(255,255,255,0)');
-    x.fillStyle=gr;x.fillRect(cx-r,cy-r,2*r,2*r)}
+/* ═══════════════ 5.5 ОБЛАКА ═══════════════
+   Каждое облако — собственный спрайт со своим зерном: повторов нет.
+   Пекутся с запасом по краям и обрезаются по РЕАЛЬНОМУ габариту,
+   поэтому ни один клубень не срезается границей холста. */
+function puff(x,lx,ly,r,a){
+  const gr=x.createRadialGradient(lx-r*.26,ly-r*.36,r*.05,lx,ly,r);
+  gr.addColorStop(0,`rgba(255,255,255,${a})`);
+  gr.addColorStop(.42,`rgba(255,255,255,${a*.66})`);
+  gr.addColorStop(.78,`rgba(255,255,255,${a*.20})`);
+  gr.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=gr;x.beginPath();x.arc(lx,ly,r,0,TAU);x.fill();
+}
+function flatBase(x,w,h,by,soft){
+  x.globalCompositeOperation='destination-out';
+  const gr=x.createLinearGradient(0,by-h*soft,0,by+h*soft*1.5);
+  gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,1)');
+  x.fillStyle=gr;x.fillRect(-w,-h,w*3,h*3);
+  x.globalCompositeOperation='source-over';
+}
+function fadeH(x,w,h,e){
+  x.globalCompositeOperation='destination-in';
+  const gr=x.createLinearGradient(0,0,w,0);
+  gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(e,'rgba(0,0,0,1)');
+  gr.addColorStop(1-e,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');
+  x.fillStyle=gr;x.fillRect(-w,-h,w*3,h*3);
+  x.globalCompositeOperation='source-over';
+}
+function volume(x,w,h,top,bot,hi,sh,sh2){
   x.globalCompositeOperation='source-atop';
-  const sg=x.createLinearGradient(0,60,0,160);
-  sg.addColorStop(0,'rgba(255,255,255,0)');sg.addColorStop(1,'rgba(110,125,155,.55)');
-  x.fillStyle=sg;x.fillRect(0,0,440,200);return c});
+  const gr=x.createLinearGradient(0,top,0,bot);
+  gr.addColorStop(0,`rgba(255,255,255,${hi})`);
+  gr.addColorStop(.42,'rgba(255,255,255,0)');
+  gr.addColorStop(.76,`rgba(96,104,124,${sh})`);
+  gr.addColorStop(1,`rgba(58,64,84,${sh2})`);
+  x.fillStyle=gr;x.fillRect(-w,-h,w*3,h*3);
+  x.globalCompositeOperation='source-over';
+}
+/* кучевое: высота купола, наклон и число клубней у каждого свои */
+function dCum(x,w,h,R,B){
+  const tall=.58+R()*.90,lean=(R()-.5)*.22,spread=.66+R()*.20;
+  const by=h*(.70+R()*.12),soft=.028+R()*.032,x0=w*(.5-spread/2);
+  const n=8+(R()*8|0);
+  for(let i=0;i<n;i++){
+    const u=(i+.5)/n;
+    const arch=Math.pow(Math.sin(u*Math.PI),.62+R()*.70);
+    const lx=x0+u*w*spread+(R()-.5)*w*.05+lean*w*(arch-.35);
+    const ly=by-arch*h*.40*tall-R()*h*.07;
+    const r=(h*.125+arch*h*.20*tall)*(.70+R()*.58);
+    puff(x,lx,ly,r,.93);B.add(lx,ly,r);
+  }
+  const nt=3+(R()*4|0);
+  for(let i=0;i<nt;i++){
+    const u=.18+R()*.64;
+    const lx=x0+u*w*spread+lean*w*.35;
+    const ly=by-h*(.30+R()*.26)*tall;
+    const r=h*(.070+R()*.105)*tall;
+    puff(x,lx,ly,r,.72);B.add(lx,ly,r);
+  }
+  const nf=2+(R()*4|0);
+  for(let i=0;i<nf;i++){
+    const lx=w*(.13+R()*.74),ly=by-h*.015+R()*h*.045,r=h*(.042+R()*.058);
+    puff(x,lx,ly,r,.48);B.add(lx,ly,r);
+  }
+  flatBase(x,w,h,by,soft);B.cut(by+h*soft*1.5);
+  volume(x,w,h,h*.04,by,.25+R()*.13,.23+R()*.13,.42+R()*.18);
+}
+/* слоистое: длина, толщина и вуаль у каждого свои */
+function dStr(x,w,h,R,B){
+  const n=12+(R()*10|0),thick=.52+R()*.90,band=.26+R()*.16;
+  for(let i=0;i<n;i++){
+    const lx=R()*w,ly=h*(band+R()*.40);
+    const rx=w*(.085+R()*.27),ry=h*(.10+R()*.20)*thick;
+    x.save();x.translate(lx,ly);x.scale(rx/ry,1);
+    puff(x,0,0,ry,.40+R()*.34);x.restore();
+    B.add(lx,ly,rx,ry);
+  }
+  const nv=3+(R()*4|0);
+  for(let i=0;i<nv;i++){
+    const lx=w*(.08+R()*.84),ly=h*(.28+R()*.46);
+    const rx=w*(.15+R()*.23),ry=h*(.035+R()*.05);
+    x.save();x.translate(lx,ly);x.scale(rx/ry,1);
+    puff(x,0,0,ry,.32);x.restore();
+    B.add(lx,ly,rx,ry);
+  }
+  const e=.07+R()*.11;
+  fadeH(x,w,h,e);B.clipX(0,w);
+  volume(x,w,h,0,h,.13+R()*.09,.13+R()*.09,.24+R()*.12);
+}
+/* грозовая башня: своя высота столба, ширина наковальни и наклон */
+function dCB(x,w,h,R,B){
+  const by=h*(.89+R()*.06),cx=w*(.38+R()*.24);
+  const th=.52+R()*.20,aw=.70+R()*.28,lean=(R()-.5)*.18,soft=.022+R()*.024;
+  const nb=6+(R()*4|0);
+  for(let i=0;i<nb;i++){
+    const u=(i+.5)/nb;
+    const lx=w*.05+u*w*.90,ly=by-h*.04-R()*h*.05,r=h*(.080+R()*.070);
+    puff(x,lx,ly,r,.95);B.add(lx,ly,r);
+  }
+  const nc=8+(R()*4|0);
+  for(let i=0;i<nc;i++){
+    const t=i/(nc-1);
+    const ly=by-h*.08-t*h*th,spread=w*(.20-t*.075);
+    const lx=cx+(R()-.5)*spread+lean*w*t;
+    const r=h*(.125-t*.040)*(.78+R()*.52);
+    puff(x,lx,ly,r,.93);B.add(lx,ly,r);
+  }
+  const na=8+(R()*6|0),ay=h*(.10+R()*.06);
+  for(let i=0;i<na;i++){
+    const u=(i+.5)/na;
+    const lx=cx-aw*w*.5+u*aw*w+lean*w;
+    const ly=ay-Math.sin(u*Math.PI)*h*.045+R()*h*.04;
+    const r=h*(.045+R()*.058)*(1-Math.abs(u-.5)*.42);
+    puff(x,lx,ly,r,.82);B.add(lx,ly,r);
+  }
+  flatBase(x,w,h,by,soft);B.cut(by+h*soft*1.5);
+  volume(x,w,h,h*.03,by,.30+R()*.12,.34+R()*.12,.62+R()*.18);
+}
+/* дождевая пелена: своя толщина и рваность основания */
+function dNim(x,w,h,R,B){
+  const by=h*(.64+R()*.12),thick=.68+R()*.76;
+  const n=10+(R()*7|0);
+  for(let i=0;i<n;i++){
+    const u=(i+.5)/n;
+    const lx=w*.03+u*w*.94+(R()-.5)*w*.04;
+    const ly=h*(.22+R()*.24);
+    const r=h*(.145+R()*.155)*thick;
+    puff(x,lx,ly,r,.86);B.add(lx,ly,r);
+  }
+  const ns=6+(R()*7|0);
+  for(let i=0;i<ns;i++){
+    const lx=w*(.04+R()*.92),ly=by+R()*h*.13,r=h*(.042+R()*.088);
+    puff(x,lx,ly,r,.44+R()*.22);B.add(lx,ly,r);
+  }
+  const e=.08+R()*.10;
+  fadeH(x,w,h,e);B.clipX(0,w);
+  volume(x,w,h,h*.04,h,.11+R()*.09,.30+R()*.12,.50+R()*.18);
+}
+const CDRAW={cum:dCum,str:dStr,cb:dCB,nim:dNim};
+/* выпечка с полем-запасом и обрезкой по габариту клубней */
+function cloudBake(kind,seed,w,h){
+  const pad=Math.round(Math.max(w,h)*.36)+10;
+  const c=mk(w+pad*2,h+pad*2),x=c.getContext('2d');
+  x.translate(pad,pad);
+  const B={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9,
+    add(lx,ly,rx,ry){ry=ry==null?rx:ry;
+      if(lx-rx<this.x0)this.x0=lx-rx;if(lx+rx>this.x1)this.x1=lx+rx;
+      if(ly-ry<this.y0)this.y0=ly-ry;if(ly+ry>this.y1)this.y1=ly+ry},
+    cut(y){if(y<this.y1)this.y1=y},
+    clipX(a,b){if(a>this.x0)this.x0=a;if(b<this.x1)this.x1=b}};
+  CDRAW[kind](x,w,h,srng(seed),B);
+  x.setTransform(1,0,0,1,0,0);
+  if(!(B.x1>B.x0&&B.y1>B.y0))return mk(4,4);
+  const m=4;
+  const x0=Math.max(0,Math.floor(B.x0+pad-m)),y0=Math.max(0,Math.floor(B.y0+pad-m));
+  const x1=Math.min(c.width,Math.ceil(B.x1+pad+m)),y1=Math.min(c.height,Math.ceil(B.y1+pad+m));
+  const nw=Math.max(4,x1-x0),nh=Math.max(4,y1-y0);
+  const out=mk(nw,nh);
+  out.getContext('2d').drawImage(c,x0,y0,nw,nh,0,0,nw,nh);
+  return out;
+}
+const HV={cum:.30,str:.42,cb:1,nim:.82};
+const CL={str:[],cum:[],nim:[],cb:[]};
+function mkCloud(fam,seed,w,h){
+  const src=cloudBake(fam,seed,w,h);
+  return {src,dst:mk(src.width,src.height),w:src.width,h:src.height,fam,tT:-9};
+}
+for(let i=0;i<8;i++)CL.str.push(mkCloud('str',3101+i*7919,440,120));
+for(let i=0;i<12;i++)CL.cum.push(mkCloud('cum',5201+i*6271,300,160));
+for(let i=0;i<12;i++)CL.nim.push(mkCloud('nim',7301+i*4517,400,160));
+for(let i=0;i<4;i++)CL.cb.push(mkCloud('cb',9401+i*8837,340,300));
+const CLOUD_TOTAL=CL.str.length+CL.cum.length+CL.cb.length;
+
+const SKYC={cover:.12,dark:0,tower:0,gray:0,warm:0};
+function skyStep(dt){
+  const tg=TW.skyTarget(WS,WENV);
+  for(const k in SKYC){
+    const cur=SKYC[k],want=clamp(tg[k]||0,0,1);
+    const tau=want>cur?(k==='cover'?5.5:4.2):(k==='cover'?12:7.5);
+    SKYC[k]=cur+(want-cur)*(1-Math.exp(-dt/tau));
+  }
+}
+/* дрейф копится по dt и только растёт — тучи идут строго справа налево */
+const CLFLOW=new Float64Array(5);
+const CLK=[.40,.62,.90,1.28,1.06];
+function cloudStep(dt){
+  const sp=P.cloudSpd/100;
+  const base=(2.4+Math.abs(WS.wind)*14)*sp*S;
+  for(let i=0;i<5;i++)CLFLOW[i]+=dt*base*CLK[i];
+}
+const CPAL={lit:'#fff',rim:'rgba(255,255,255,.2)',b:{}};
+function cloudPalette(){
+  const day=1-NT;
+  const sunWarm=mc([255,250,242],[255,198,142],SUN.low*.85);
+  let lit=mc([238,242,250],sunWarm,.32+TWL*.42);
+  lit=mc(lit,SKY2,.20);
+  lit=mc(lit,[154,160,170],SKYC.gray*.72);
+  lit=mc(lit,[196,166,122],SKYC.warm*.45);
+  lit=mc(lit,[96,100,116],SKYC.dark*.52);
+  lit=mc(lit,[17,21,36],NT*.84);
+  let base=mc([124,132,150],[62,66,82],SKYC.dark);
+  base=mc(base,[108,112,122],SKYC.gray*.55);
+  base=mc(base,[150,124,92],SKYC.warm*.35);
+  base=mc(base,[9,11,20],NT*.86);
+  const rim=mc(lit,[255,255,255],.30*day*(1-SKYC.dark*.7));
+  CPAL.lit=`rgb(${lit[0]|0},${lit[1]|0},${lit[2]|0})`;
+  CPAL.rim=`rgba(${rim[0]|0},${rim[1]|0},${rim[2]|0},${(.20+.16*day).toFixed(3)})`;
+  for(const fam in HV){
+    const ba=clamp((.34+SKYC.dark*.46)*HV[fam]+.16,0,.95);
+    CPAL.b[fam]=`rgba(${base[0]|0},${base[1]|0},${base[2]|0},${ba.toFixed(3)})`;
+  }
+}
+function tintCloud(sp){
+  if(T-sp.tT<.2)return;
+  sp.tT=T;
+  const x=sp.dst.getContext('2d'),w=sp.w,h=sp.h;
+  x.globalCompositeOperation='source-over';x.globalAlpha=1;x.clearRect(0,0,w,h);
+  x.drawImage(sp.src,0,0);
+  x.globalCompositeOperation='multiply';x.fillStyle=CPAL.lit;x.fillRect(0,0,w,h);
+  x.globalCompositeOperation='source-atop';
+  const gr=x.createLinearGradient(0,0,0,h);
+  gr.addColorStop(0,CPAL.rim);gr.addColorStop(.34,'rgba(0,0,0,0)');
+  gr.addColorStop(.62,'rgba(0,0,0,0)');gr.addColorStop(1,CPAL.b[sp.fam]);
+  x.fillStyle=gr;x.fillRect(0,0,w,h);
+  x.globalCompositeOperation='destination-in';x.drawImage(sp.src,0,0);
+  x.globalCompositeOperation='source-over';
+}
+let cloudSeen=0;
+function drawClouds(y0){
+  const cov=clamp(SKYC.cover*(P.cloud/100),0,1.6);
+  cloudSeen=0;
+  if(cov<.012)return;
+  cloudPalette();
+  const hv=P.heavy/100,pk=P.par/100,vr=P.var/100;
+  const heavy=smooth(.42,.86,clamp(cov,0,1))*hv;
+  const night=1-NT*.72;
+  const shear=1+Math.abs(WS.wind)*.20;
+  const wrap=(seed,ww,p,flow)=>{
+    const MM=W+ww+420*S;
+    return ((seed*MM-X*p*pk-flow)%MM+MM)%MM-ww-210*S;
+  };
+  /* слой 1 — высокая слоистая пелена */
+  const nS=QL>=2?8:QL===1?5:3;
+  for(let i=0;i<nS;i++){
+    const th=hs(i*5.7+11)*.85;
+    const app=smooth(th-.26,th+.26,cov);
+    if(app<.01)continue;
+    const sp=CL.str[i];tintCloud(sp);cloudSeen++;
+    const sc=(.80+hs(i*2.3)*1.00)*S*1.30*(.72+vr*.28);
+    const ww=sp.w*sc*shear,hh=sp.h*sc;
+    const x=wrap(hs(i*3.1),ww,.0030,CLFLOW[0]);
+    const y=(2+hs(i*7.7)*46)*S+cov*H*.012;
+    g.globalAlpha=clamp(app*(.20+cov*.26)*night*(1-FOG*.35),0,1);
+    g.drawImage(sp.dst,x,y,ww,hh);
+  }
+  /* слои 2–4 — основная масса, кучевые ↔ дождевые одним силуэтом */
+  const nM=QL>=2?12:QL===1?8:5;
+  for(let i=0;i<nM;i++){
+    const th=hs(i*3.7)*.94;
+    const app=smooth(th-.24,th+.24,cov);
+    if(app<.01)continue;
+    const layer=i%3;
+    const p=[.0052,.0084,.0126][layer];
+    const jitter=.62+hs(i*11.3)*.76;
+    const sc=(.42+jitter*.62)*S*(1+cov*.36)*[.76,1.05,1.48][layer]*(.70+vr*.30);
+    const y=(16+hs(i*6.1)*86)*S+cov*H*.048+[0,.042,.098][layer]*H;
+    const a=clamp(app*(.32+hs(i*4.3)*.30)*night*(1-FOG*.4)*[.76,.92,1][layer],0,1);
+    const cu=CL.cum[i],ni=CL.nim[i];
+    const cw=cu.w*sc*shear,chh=cu.h*sc;
+    const nsc=sc*1.16,nw=ni.w*nsc*shear,nh=ni.h*nsc;
+    const box=Math.max(cw,nw);
+    const x0=wrap(hs(i*2.7),box,p,CLFLOW[1+layer]);
+    cloudSeen++;
+    if(heavy<.985){
+      tintCloud(cu);
+      g.globalAlpha=a*(1-heavy);
+      g.drawImage(cu.dst,x0+(box-cw)*.5,y,cw,chh);
+    }
+    if(heavy>.015){
+      tintCloud(ni);
+      g.globalAlpha=a*heavy;
+      g.drawImage(ni.dst,x0+(box-nw)*.5,y-12*S*nsc,nw,nh);
+    }
+  }
+  /* слой 5 — грозовые башни, целиком в кадре по высоте */
+  const tow=SKYC.tower*hv;
+  if(tow>.02){
+    const nT=QL>=2?4:QL===1?3:2;
+    const room=Math.max(40*S,y0-8*S);
+    for(let i=0;i<nT;i++){
+      const app=smooth(i*.20-.10,i*.20+.34,tow);
+      if(app<.01)continue;
+      const sp=CL.cb[i];tintCloud(sp);cloudSeen++;
+      let sc=(.82+hs(i*8.3)*.78)*S*1.35*(.74+vr*.26);
+      sc=Math.min(sc,room/sp.h);
+      const ww=sp.w*sc*shear,hh=sp.h*sc;
+      const x=wrap(hs(i*4.9),ww,.0104,CLFLOW[4]);
+      const y=y0-hh*.94;
+      g.globalAlpha=clamp(app*(.62+hs(i*3.3)*.3)*night,0,1);
+      g.drawImage(sp.dst,x,y,ww,hh);
+    }
+    if(WS.flash>.05&&WS.bolt){
+      g.save();g.globalCompositeOperation='screen';
+      const bx=W*WS.bolt.x,by=y0*.42,r=H*.34;
+      const gr=g.createRadialGradient(bx,by,0,bx,by,r);
+      const a=WS.flash*.42*tow;
+      gr.addColorStop(0,`rgba(196,220,255,${a.toFixed(3)})`);
+      gr.addColorStop(.5,`rgba(150,186,240,${(a*.35).toFixed(3)})`);
+      gr.addColorStop(1,'rgba(0,0,0,0)');
+      g.globalAlpha=1;g.fillStyle=gr;g.beginPath();g.arc(bx,by,r,0,TAU);g.fill();
+      g.restore();
+    }
+  }
+  g.globalAlpha=1;
+}
 
 const fogTile=mk(512,160);{const x=fogTile.getContext('2d');
   const blobs=[];
@@ -841,7 +1183,7 @@ function glassGlare(){
   const day=SUN.up>.02,night=!day&&MOON.up>.03;
   if(!day&&!night)return;
   const gx0=day?SUN.x:MOON.x,gy0=day?SUN.y:MOON.y,up=day?SUN.up:MOON.up*.45;
-  const rain=clamp(TW.wetness(WS,WENV),0,1);
+  const rain=clamp(WENV.wet,0,1);
   const gx=gx0+Math.sin(T*.47)*1.6*S,gy=gy0+Math.cos(T*.33)*1.1*S;
   const cx=win.x+win.w/2,cy=win.y+win.h/2;
   const warm=day?mc([255,232,190],[255,170,110],SUN.low):[214,226,255];
@@ -876,7 +1218,7 @@ function glassGlare(){
     g.fillStyle=gr;g.beginPath();g.arc(gx,gy,H*.16,0,TAU);g.fill()}
   g.restore()}
 
-/* ═══════════════ 7. СПРАЙТЫ ═══════════════ */
+/* ═══════════════ 7. СПРАЙТЫ РАСТЕНИЙ ═══════════════ */
 const SH=PLANTS.map(p=>Array.from({length:p.n},(_,vi)=>{
   const c=mk(p.w,p.h);p.draw(c.getContext('2d'),vi);return c}));
 const TM=PLANTS.map(p=>mk(p.w,p.h)),TNC={};
@@ -1170,15 +1512,23 @@ function scene(){
   updateReliefMode();
   const y0=.43*H;
   mirReady=false;
-  const sk1=mc(mc(mid.sk1,[8,12,36],NT),[120,90,130],TWL*.3);
-  const sk2=mc(mc(mid.sk2,[22,31,66],NT),[255,150,90],TWL*.55);
+  const cov=clamp(SKYC.cover*(P.cloud/100),0,1);
+  const ovK=cov*(.34+SKYC.dark*.72);
+  let ovCol=mc([178,184,194],[52,56,70],SKYC.dark);
+  ovCol=mc(ovCol,[132,136,144],SKYC.gray*.62);
+  ovCol=mc(ovCol,[188,158,116],SKYC.warm*.42);
+  ovCol=mc(ovCol,[10,13,24],NT*.82);
+  let sk1=mc(mc(mid.sk1,[8,12,36],NT),[120,90,130],TWL*.3);
+  let sk2=mc(mc(mid.sk2,[22,31,66],NT),[255,150,90],TWL*.55);
+  sk1=mc(sk1,mc(ovCol,[0,0,0],.14),clamp(ovK*.86,0,.94));
+  sk2=mc(sk2,ovCol,clamp(ovK*.92,0,.94));
   SKY1=sk1;SKY2=sk2;
   let gr=g.createLinearGradient(0,0,0,y0+30*S);
   gr.addColorStop(0,cs(sk1));gr.addColorStop(1,cs(sk2));
   g.fillStyle=gr;g.fillRect(-24,-24,W+48,H+48);
   if(NT>.05){
     g.fillStyle='#fff';
-    const a=NT*NT*(1-mid.fog*.8)*(1-WENV.wet*.6),M=W*1.2;
+    const a=NT*NT*(1-mid.fog*.8)*(1-WENV.wet*.6)*(1-cov*.92),M=W*1.2;
     for(let i=0,ns=QL>=2?110:55;i<ns;i++){
       g.globalAlpha=a*(.4+.6*Math.abs(Math.sin(T*(.5+hs(i)*2)+i)))*(.4+.6*hs(i+5));
       const z=(1+hs(i+9)*1.6)*S;
@@ -1186,11 +1536,12 @@ function scene(){
     g.globalAlpha=1}
   const fr=(phase-.25)/.5,mf=(((phase-.75)%1+1)%1)/.5;
   SUN.up=0;MOON.up=0;
+  const occl=1-cov*.88;
   if(fr>-.12&&fr<1.12){
     const f=clamp(fr,0,1),alt=Math.sin(f*Math.PI),low=1-alt;
     const sx=W*(.1+.8*clamp(fr,-.1,1.1)),sy=y0*(1.05-.95*alt);
     const warm=clamp(Math.pow(low,1.7)+TWL*.30,0,1),core=mc([255,246,220],[255,118,44],warm);
-    const vis=smooth(-.06,.05,fr)*(1-smooth(.95,1.06,fr)),atmo=(1-FOG*.30)*(1-WENV.wet*.5);
+    const vis=smooth(-.06,.05,fr)*(1-smooth(.95,1.06,fr)),atmo=(1-FOG*.30)*(1-WENV.wet*.5)*occl;
     SUN.x=sx;SUN.y=sy;SUN.low=low;SUN.up=vis*clamp(alt*2.4,0,1)*atmo;
     GLITC=`${core[0]|0},${Math.min(255,core[1]+40)|0},${Math.min(255,core[2]+60)|0}`;
     gr=g.createRadialGradient(sx,sy,0,sx,sy,H*(.30+.34*FOG+.16*low));
@@ -1198,8 +1549,8 @@ function scene(){
     gr.addColorStop(.5,`rgba(${core[0]|0},${core[1]|0},${core[2]|0},${(.05*atmo*vis).toFixed(3)})`);
     gr.addColorStop(1,'rgba(255,240,210,0)');
     g.fillStyle=gr;g.fillRect(0,0,W,H);
-    sunRays(sx,sy,vis*atmo*(1-alt*.55));
-    const R=(15+9*low)*S*(1+FOG*.2),da=(.55+mid.sun*.45)*vis*(1-FOG*.55)*(1-WENV.wet*.55);
+    sunRays(sx,sy,vis*atmo*(1-alt*.55)*occl);
+    const R=(15+9*low)*S*(1+FOG*.2),da=(.55+mid.sun*.45)*vis*(1-FOG*.55)*(1-WENV.wet*.55)*occl;
     if(da>.02){
       const hi=mc(core,[255,255,255],.55);
       gr=g.createRadialGradient(sx,sy,0,sx,sy,R);
@@ -1213,25 +1564,28 @@ function scene(){
       gr.addColorStop(1,'rgba(255,220,170,0)');
       g.fillStyle=gr;g.beginPath();g.arc(sx,sy,R*2.6,0,TAU);g.fill();
       if(low>.5){
-        const sa=(low-.5)*2*.14*vis*atmo;
+        const sa=(low-.5)*2*.14*vis*atmo*occl;
         gr=g.createLinearGradient(sx-H*.42,0,sx+H*.42,0);
         gr.addColorStop(0,'rgba(255,190,120,0)');gr.addColorStop(.5,`rgba(255,205,140,${sa.toFixed(3)})`);
         gr.addColorStop(1,'rgba(255,190,120,0)');
         g.fillStyle=gr;g.fillRect(sx-H*.42,sy-2.2*S,H*.84,4.4*S)}}}
   if(mf<=1&&NT>.1){
     const mx=W*(.1+.8*mf),my=y0*(1.05-.95*Math.sin(mf*Math.PI));
-    MOON.x=mx;MOON.y=my;MOON.up=NT*(1-FOG*.5);
+    MOON.x=mx;MOON.y=my;MOON.up=NT*(1-FOG*.5)*occl;
+    const ma=NT*occl;
     gr=g.createRadialGradient(mx,my,0,mx,my,60*S);
-    gr.addColorStop(0,`rgba(235,240,255,${NT})`);gr.addColorStop(.12,`rgba(235,240,255,${NT*.9})`);
-    gr.addColorStop(.14,`rgba(200,215,255,${NT*.25})`);gr.addColorStop(1,'rgba(200,215,255,0)');
+    gr.addColorStop(0,`rgba(235,240,255,${ma})`);gr.addColorStop(.12,`rgba(235,240,255,${ma*.9})`);
+    gr.addColorStop(.14,`rgba(200,215,255,${ma*.25})`);gr.addColorStop(1,'rgba(200,215,255,0)');
     g.fillStyle=gr;g.fillRect(mx-70*S,my-70*S,140*S,140*S)}
-  const cloudK=clamp(.35+WS.k.rain*.5+WS.k.storm*.7+WS.k.snow*.4,0,1.4);
-  for(let i=0,nc=QL>=2?14:QL===1?9:6;i<nc;i++){
-    const sc=(.9+hs(i)*1.3)*S*1.5,m=W+3200*S;
-    const x=(((i*m/nc+(hs(i+9)-.5)*m/(nc+4)-X*.012-T*5)%m)+m)%m-1600*S;
-    g.globalAlpha=clamp((.5+hs(i+4)*.4)*(1-NT*.74)*(1-FOG*.5)*cloudK,0,1);
-    g.drawImage(clouds[i%3],x,(10+(i*67%150))*S,440*sc,200*sc)}
-  g.globalAlpha=1;
+  if(cov>.30){
+    const a=(cov-.30)/.70*(.30+SKYC.dark*.52);
+    const deck=g.createLinearGradient(0,-20,0,y0*1.04);
+    deck.addColorStop(0,`rgba(${ovCol[0]|0},${ovCol[1]|0},${ovCol[2]|0},${(a*.95).toFixed(3)})`);
+    deck.addColorStop(.58,`rgba(${ovCol[0]|0},${ovCol[1]|0},${ovCol[2]|0},${(a*.55).toFixed(3)})`);
+    deck.addColorStop(1,`rgba(${ovCol[0]|0},${ovCol[1]|0},${ovCol[2]|0},0)`);
+    g.fillStyle=deck;g.fillRect(-24,-24,W+48,y0*1.04+24);
+  }
+  drawClouds(y0);
   hills(.06,y0+12*S,66*S,.42,.16);
   if(mid.w>.02&&QL>=1)mirrorSnapshot(y0);
   const c=H*.103125;
@@ -1254,7 +1608,7 @@ function scene(){
   fogBands(y0,mid);
   sleepers(y0,c);
   TW.render(g,WS,WENV,'scene');
-  const dimK=clamp(WS.k.storm*.18+WS.k.dust*.10,0,.3);
+  const dimK=clamp(WS.k.storm*.18+WS.k.dust*.10+cov*SKYC.dark*.12,0,.36);
   g.fillStyle=`rgba(4,8,34,${clamp(1-(1-mid.dim)*(1-NT*.66)+dimK*(1-NT*.4),0,1)})`;
   g.fillRect(-24,-24,W+48,H+48);
   g.globalCompositeOperation='multiply';
@@ -1332,7 +1686,7 @@ function windAt(x,y,tt,base,turb){
   const u=(x-win.x)/win.w,v=(y-win.y)/win.h;
   const gust=.80+.26*Math.sin(tt*.61+1.1)+.13*Math.sin(tt*1.73);
   const cellN=n2(u*3.4+tt*.10,v*2.6-tt*.07),spatial=1-turb*.62+turb*1.24*cellN,lead=.82+.42*u;
-  const mag=-base*gust*spatial*lead+WS.wind*base*.35;
+  const mag=-base*gust*spatial*lead-Math.abs(WS.wind)*base*.35;
   const swirl=n2(u*4.7+17.3-tt*.13,v*3.4+5.9+tt*.09)-.46;
   return[mag,base*(swirl*.62*turb+(.5-u)*.16*turb+.05)]}
 const glassGrip=(x,y)=>.70+.62*n2(x*.0135+3.1,y*.0135+7.7);
@@ -1776,7 +2130,6 @@ function resize(){
   gridInit();railEdges();waveResize()}
 addEventListener('resize',()=>{needResize=true});
 if(window.ResizeObserver)new ResizeObserver(()=>{needResize=true}).observe(stage);
-/* точное время: 0 мин = 00:00, 360 = 06:00, 720 = 12:00, 1080 = 18:00 */
 function todStep(dt){
   if(P.autoTime){
     phase=(phase+dt/420)%1;
@@ -1807,7 +2160,10 @@ function applyQualityMode(v){
   if(v<=-1||v===3){QL=3;qScale=v===3?1.4:1}
   else if(v===2){QL=2;qScale=.75}else{QL=0;qScale=.5}
   needResize=true}
-let lastShownMin=-1;
+let lastShownMin=-1,sceneErr=0;
+function sceneFail(err){
+  if(sceneErr++===0){console.error('scene render failed:',err);note('сбой отрисовки сцены — рама сохранена')}
+}
 function frame(now){
   requestAnimationFrame(frame);
   if(needResize)resize();
@@ -1832,7 +2188,6 @@ function frame(now){
   pl=[];for(let i=0;i<cols;i++)pl.push(palAt(X+(i*48-W/2)*.7));
   MID=palAt(X);
   const mid=midPal();
-  /* контекст кадра для модуля погоды */
   WENV.W=W;WENV.H=H;WENV.S=S;WENV.T=T;WENV.X=X;WENV.spd=spd;WENV.QK=QK[QL];
   WENV.NT=NT;WENV.glowC=mid.glowC||null;WENV.wind=P.wind/100;
   WENV.dry=clamp(1-(mid.w||0)-(mid.fog||0),0,1);
@@ -1840,7 +2195,7 @@ function frame(now){
   for(const k in WBIO)WENV.bio[WBIO[k]]=mid[k]||0;
   if(!P.wxAuto)WTYPE.forEach(t=>WS.tg[t.id]=P['w_'+t.id]/100);
   WS.auto=P.wxAuto;
-  if(!paused)TW.step(WS,dt,WENV);
+  if(!paused){TW.step(WS,dt,WENV);skyStep(dt);cloudStep(dt)}
   if(WS.thunder){WS.thunder=false;thunder()}
   WENV.wet=TW.wetness(WS,WENV);
   FOG=clamp(mid.fog+(P.fog/100)*(1-mid.fog)*.9
@@ -1852,7 +2207,10 @@ function frame(now){
   const k=Math.min(1,spd/60),shake=P.shake?1:0;
   const dy=shake*((Math.sin(T*37)+Math.sin(T*23.3+1))*.5*(.15+k*1.1)+bump);
   const dx=shake*(Math.sin(T*29)*.5*k);
-  g.save();g.translate(dx,dy);scene();g.restore();
+  g.save();g.translate(dx,dy);
+  try{scene()}catch(err){sceneFail(err)}
+  finally{g.restore()}
+  g.globalCompositeOperation='source-over';g.globalAlpha=1;
   if(!P.gdrops){if(drops.length||orphans.length)clearGlass()}
   else{
     if(drops.length||orphans.length){
@@ -1868,10 +2226,17 @@ function frame(now){
     g.save();g.beginPath();rr(g,win.x,win.y,win.w,win.h,win.r);g.clip();
     if(P.trail)films=trailPass();
     drawDrops();g.restore()}
+  g.globalCompositeOperation='source-over';g.globalAlpha=1;
   g.drawImage(ov,0,0,W,H);
   glassGlare();drawWave();
   const shownMin=Math.floor(((P.clock%1440)+1440)%1440);
   if(shownMin!==lastShownMin){lastShownMin=shownMin;syncClockUI()}
+  if((fc&7)===0){
+    const cvp=Math.round(clamp(SKYC.cover*(P.cloud/100),0,1)*100);
+    $('#vCover').textContent=cvp+' %';$('#skyBar').style.width=cvp+'%';
+    $('#skyChip').textContent='небо '+cvp+'%';
+    $('#teCloud').textContent=cloudSeen+'/'+CLOUD_TOTAL;
+  }
   if((fc&15)===0){
     $('#teWind').textContent=(spd/3.6).toFixed(0)+' м/с';
     $('#teDrops').textContent=drops.length;
@@ -1896,7 +2261,6 @@ function frame(now){
 
 /* ═══════════════ 14. UI ═══════════════ */
 const rail=$('#rail'),consoleEl=$('#console');
-/* слайдеры осадков строятся из weather.js — новый тип появляется в панели сам */
 WTYPE.forEach(t=>{
   const d=document.createElement('div');d.className='ctl';
   d.innerHTML='<div class="lab"><span>'+t.label+'</span><span class="val" id="vW_'+t.id+'">'+t.def+' %</span></div>'+
@@ -1948,6 +2312,11 @@ const binds=[
   ['rFog','fog','vFog',v=>v+' %'],
   ['rGlit','glit','vGlit',v=>v+' %'],
   ['rWind','wind','vWind',v=>(v>0?'+':'')+v],
+  ['rCloud','cloud','vCloud',v=>v+' %'],
+  ['rCloudSpd','cloudSpd','vCloudSpd',v=>v+' %'],
+  ['rHeavy','heavy','vHeavy',v=>v+' %'],
+  ['rPar','par','vPar',v=>v+' %'],
+  ['rVar','var','vVar',v=>v+' %'],
   ['rRelief','relief','vRelief',v=>v+' %'],
   ['rLayers','layers','vLayers',v=>v+' %'],
   ['rSize','size','vSize',v=>v+' %'],
@@ -2116,6 +2485,10 @@ $('#bRand').addEventListener('click',()=>{
   P.relief=Math.round(40+Math.random()*160);
   P.layers=Math.round(30+Math.random()*170);
   P.wind=Math.round((Math.random()*2-1)*80);
+  P.cloud=Math.round(70+Math.random()*90);
+  P.heavy=Math.round(70+Math.random()*90);
+  P.cloudSpd=Math.round(60+Math.random()*130);
+  P.var=Math.round(70+Math.random()*90);
   P.loc=Math.floor(Math.random()*BIO.length);
   P.clock=Math.floor(Math.random()*1440);P.autoTime=0;
   P.wx=WPRESET.length?Math.floor(Math.random()*WPRESET.length):-1;
@@ -2179,6 +2552,9 @@ pl=[];for(let i=0;i<cols;i++)pl.push(palAt(X+(i*48-W/2)*.7));
 MID=palAt(X);
 updateReliefMode();
 buildOverlay();
+WENV.W=W;WENV.H=H;WENV.S=S;WENV.QK=1;
+for(const k in WBIO)WENV.bio[WBIO[k]]=MID[k]||0;
+{const tg=TW.skyTarget(WS,WENV);for(const k in SKYC)SKYC[k]=tg[k]||0}
 WENV.wet=TW.wetness(WS,WENV);
 if(P.gdrops&&WENV.wet>.02){
   const n=Math.round(clamp(win.w*win.h/(9000*S*S),20,150)*WENV.wet);

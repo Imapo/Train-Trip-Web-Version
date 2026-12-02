@@ -5,13 +5,12 @@
    Как добавить осадки:
    1) напишите draw(g, e, k, st) — k это интенсивность 0..1,
       e = {W,H,S,T,X,spd,QK,FOG,NT,wind,glowC} — контекст кадра;
-   2) добавьте объект в types[]: {id, label, def, phase, draw}.
+   2) добавьте объект в types[]: {id, label, def, phase, draw, sky}.
       phase:'scene' — рисуется до ночного затемнения (обычные осадки),
       phase:'emissive' — после (светящиеся: споры, угли, вспышки).
+      sky:{c,d,t,g,w} — вклад в небо: облачность, темнота, башни грозы,
+      серость, тёплый оттенок. Небо перестроится само, плавно.
    Слайдер в панели появится сам, HTML трогать не нужно.
-
-   Пресеты (presets) — именованные наборы интенсивностей; они же используются
-   динамической погодой. weight(e) подсказывает, где сценарий уместен.
    ═══════════════════════════════════════════════════════════════════════════ */
 (function(){
 "use strict";
@@ -108,7 +107,7 @@ function drawHail(g,e,k){
   }
   g.globalAlpha=1;
 }
-/* ── ГРОЗА: плотная пелена ливня и порывы ── */
+/* ── ГРОЗА ── */
 function drawStorm(g,e,k){
   drawRain(g,e,Math.min(1,k*.85));
   g.fillStyle=`rgba(26,32,46,${(k*.15).toFixed(3)})`;g.fillRect(0,0,e.W,e.H);
@@ -161,7 +160,7 @@ function drawSteam(g,e,k){
   }
   g.globalAlpha=1;
 }
-/* ── СПОРЫ: три параллакс-слоя, физика снега ── */
+/* ── СПОРЫ ── */
 function drawSpores(g,e,k){
   const spr=sporeSprite(e.glowC||[186,150,255]),MM=e.W*1.4;
   g.save();g.globalCompositeOperation='screen';
@@ -196,20 +195,21 @@ function drawEmbers(g,e,k){
   g.restore();
 }
 
-/* ═══ РЕЕСТР ТИПОВ ═══ */
+/* ═══ РЕЕСТР ТИПОВ ═══
+   sky: c — облачность, d — темнота туч, t — грозовые башни,
+        g — серость (снег), w — тёплый оттенок (пыль/пепел)          */
 const types=[
- {id:'rain',   label:'Дождь',  def:55,phase:'scene',    draw:drawRain},
- {id:'drizzle',label:'Морось', def:0, phase:'scene',    draw:drawDrizzle},
- {id:'snow',   label:'Снег',   def:0, phase:'scene',    draw:drawSnow},
- {id:'hail',   label:'Град',   def:0, phase:'scene',    draw:drawHail},
- {id:'storm',  label:'Гроза',  def:0, phase:'scene',    draw:drawStorm},
- {id:'dust',   label:'Пыль',   def:0, phase:'scene',    draw:drawDust},
- {id:'ash',    label:'Пепел',  def:0, phase:'scene',    draw:drawAsh},
- {id:'steam',  label:'Пар',    def:0, phase:'scene',    draw:drawSteam},
- {id:'spores', label:'Споры',  def:0, phase:'emissive', draw:drawSpores},
- {id:'embers', label:'Угли',   def:0, phase:'emissive', draw:drawEmbers}
+ {id:'rain',   label:'Дождь',  def:55,phase:'scene',    draw:drawRain,    sky:{c:.66,d:.44,t:.14,g:.20,w:0}},
+ {id:'drizzle',label:'Морось', def:0, phase:'scene',    draw:drawDrizzle, sky:{c:.54,d:.24,t:0,  g:.34,w:0}},
+ {id:'snow',   label:'Снег',   def:0, phase:'scene',    draw:drawSnow,    sky:{c:.84,d:.32,t:0,  g:1,  w:0}},
+ {id:'hail',   label:'Град',   def:0, phase:'scene',    draw:drawHail,    sky:{c:.86,d:.64,t:.52,g:.24,w:0}},
+ {id:'storm',  label:'Гроза',  def:0, phase:'scene',    draw:drawStorm,   sky:{c:1,  d:.94,t:1,  g:.10,w:0}},
+ {id:'dust',   label:'Пыль',   def:0, phase:'scene',    draw:drawDust,    sky:{c:.40,d:.24,t:0,  g:0,  w:1}},
+ {id:'ash',    label:'Пепел',  def:0, phase:'scene',    draw:drawAsh,     sky:{c:.76,d:.60,t:.16,g:.42,w:.22}},
+ {id:'steam',  label:'Пар',    def:0, phase:'scene',    draw:drawSteam,   sky:{c:.30,d:.06,t:0,  g:.30,w:0}},
+ {id:'spores', label:'Споры',  def:0, phase:'emissive', draw:drawSpores,  sky:{c:.16,d:.06,t:0,  g:0,  w:0}},
+ {id:'embers', label:'Угли',   def:0, phase:'emissive', draw:drawEmbers,  sky:{c:.34,d:.30,t:0,  g:.10,w:.34}}
 ];
-/* связь флагов биома с каналами осадков */
 const bioMap={rain:'rain',snow:'snow',ash:'ash',steam:'steam',spore:'spores',ember:'embers'};
 
 /* ═══ ПОГОДНЫЕ СЦЕНАРИИ ═══ */
@@ -305,6 +305,21 @@ function lightning(g,e,st){
   }
   g.restore();
 }
+/* цель для неба: объединение облачности и максимумы по характеру */
+function skyTarget(st,e){
+  let cov=.10,dark=0,tower=0,gray=0,warm=0;
+  for(let i=0;i<types.length;i++){
+    const t=types[i],s=t.sky;if(!s)continue;
+    const k=eff(st,e,t.id);if(k<.01)continue;
+    cov=1-(1-cov)*(1-clamp(s.c*k,0,1));
+    if(s.d*k>dark)dark=s.d*k;
+    if(s.t*k>tower)tower=s.t*k;
+    if(s.g*k>gray)gray=s.g*k;
+    if(s.w*k>warm)warm=s.w*k;
+  }
+  return {cover:clamp(cov,0,1),dark:clamp(dark,0,1),tower:clamp(tower,0,1),
+          gray:clamp(gray,0,1),warm:clamp(warm,0,1)};
+}
 function wetness(st,e){
   return clamp(eff(st,e,'rain')*.95+eff(st,e,'drizzle')*.55+eff(st,e,'storm')*.5
     +eff(st,e,'hail')*.7+eff(st,e,'snow')*.28+eff(st,e,'spores')*.12,0,1);
@@ -314,5 +329,5 @@ function label(st,e){
   for(let i=0;i<types.length;i++){const v=eff(st,e,types[i].id);if(v>bv){bv=v;best=types[i]}}
   return best?best.label:'Ясно';
 }
-window.TrainWeather={version:1,types,presets,bioMap,create,step,render,wetness,label};
+window.TrainWeather={version:2,types,presets,bioMap,create,step,render,wetness,label,skyTarget};
 })();
